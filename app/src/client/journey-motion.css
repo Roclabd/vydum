@@ -1,0 +1,38 @@
+.route-stick {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  bottom: 12px;
+  width: 68px;
+  height: 68px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #142442cc;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.route-stick:active {
+  cursor: grabbing;
+}
+
+.route-stick-knob {
+  display: block;
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  left: calc(50% - 13.5px);
+  top: calc(50% - 13.5px);
+  border-radius: 50%;
+  background: #ffda50;
+  pointer-events: none;
+}
+
+.route-map:focus-visible,
+.route-stick:focus-visible {
+  outline: 3px solid #ffda50;
+  outline-offset: -4px;
+}

@@ -1,0 +1,9 @@
+.stamp-panel {background:#fff1c8;color:#482f21;border:1px solid #e6c46c;border-radius:16px;padding:12px;margin:10px 0}
+.stamp-panel p {font-size:.84rem;line-height:1.45;margin:6px 0}
+.stamp-fields,.stamp-marks {display:flex;align-items:flex-end;gap:6px;margin:8px 0}
+.stamp-fields label {font-size:.8rem;font-weight:700;flex:1}
+.stamp-fields select {display:block;width:100%;margin-top:5px;min-height:44px}
+.stamp-marks span {flex:1;display:grid;place-items:center;min-height:27px;border:1px dashed #aa7949;border-radius:7px;font-weight:800}
+.stamp-marks .stamp-target {background:#5938ac;color:white}
+.stamp-marks .stamp-good {background:#106a50;color:white}
+.stamp-marks .stamp-miss {background:#a03228;color:white}

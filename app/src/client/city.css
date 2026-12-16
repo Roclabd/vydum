@@ -1,0 +1,357 @@
+.giant-city {
+  --city-ink: #203b33;
+  --city-paper: #fffaf0;
+  color: var(--city-ink);
+  background: var(--city-paper);
+  border-radius: 22px;
+  padding: clamp(10px, 3vw, 22px);
+  width: min(100%, 590px);
+  margin-inline: auto;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+.giant-city button {
+  touch-action: manipulation;
+  cursor: pointer;
+  font: inherit;
+}
+
+.giant-city button:focus-visible,
+.giant-city input:focus-visible {
+  outline: 3px solid #6c381e;
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.giant-head,
+.giant-objectives,
+.giant-power-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.giant-title {
+  color: var(--city-ink);
+  font-size: clamp(21px, 4vw, 32px);
+  margin: 0;
+  line-height: 1.05;
+}
+
+.giant-chapter {
+  margin: 4px 0 0;
+  color: #53624a;
+  font-size: 12px;
+}
+
+.giant-coins {
+  background: #fae7a9;
+  color: #603b12;
+  border-radius: 24px;
+  padding: 6px 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.giant-objectives {
+  margin: 9px 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.giant-objectives span {
+  border-radius: 7px;
+  padding: 3px 6px;
+}
+
+.giant-objectives .giant-done {
+  background: #dcedaa;
+}
+
+.giant-board {
+  display: grid;
+  grid-template-columns: repeat(var(--city-columns), minmax(0, 1fr));
+  gap: 2px;
+  background: #6a8054;
+  border: 3px solid #55663e;
+  border-radius: 12px;
+  padding: 3px;
+  box-shadow: 0 3px 0 #31462f;
+}
+
+.giant-plot {
+  padding: 0;
+  min-width: 0;
+  min-height: 43px;
+  height: clamp(43px, 10.1vw, 54px);
+  border: 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(145deg, #a5b875 0 11px, #a9be7b 11px 15px);
+  color: #142f21;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.giant-plot.giant-focused {
+  box-shadow: inset 0 0 0 2px #fff3a7;
+}
+
+.giant-plot[data-ground="water"] {
+  background: repeating-linear-gradient(160deg, #4a97b0 0 10px, #6bb8c8 11px 13px, #4a97b0 14px 21px);
+}
+
+.giant-plot[data-ground="rock"] {
+  background: #a4af74;
+}
+
+.giant-art {
+  position: relative;
+  width: 76%;
+  height: 83%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 #24382c42);
+}
+
+.giant-art::before,
+.giant-art::after {
+  content: "";
+  position: absolute;
+}
+
+.giant-plot[data-ground="rock"] .giant-art::before,
+.giant-plot[data-ground="quarry"] .giant-art::before {
+  inset: 20% 5% 7%;
+  background: linear-gradient(155deg, #dad1b1 0 35%, #969686 36% 67%, #717c73 68%);
+  clip-path: polygon(20% 9%, 58% 0, 87% 20%, 100% 68%, 85% 98%, 17% 97%, 0 66%);
+}
+
+.giant-plot[data-ground="quarry"] .giant-art::before {
+  background: linear-gradient(145deg, #fde4aa 0 30%, #c67e53 31% 55%, #925750 56% 64%, #cb8e66 65%);
+}
+
+.giant-plot[data-building="road"] .giant-art {
+  --paving: #ccb589;
+  --west: 34%;
+  --east: 66%;
+  --north: 34%;
+  --south: 66%;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(var(--paving), var(--paving)) 50% 50% / 38% 38% no-repeat,
+    linear-gradient(90deg, transparent var(--west), var(--paving) var(--west) var(--east), transparent var(--east)) 0 50% / 100% 38% no-repeat,
+    linear-gradient(transparent var(--north), var(--paving) var(--north) var(--south), transparent var(--south)) 50% 0 / 38% 100% no-repeat;
+}
+
+.giant-plot[data-connections*="w"] .giant-art { --west: 0%; }
+.giant-plot[data-connections*="e"] .giant-art { --east: 100%; }
+.giant-plot[data-connections*="n"] .giant-art { --north: 0%; }
+.giant-plot[data-connections*="s"] .giant-art { --south: 100%; }
+
+.giant-plot[data-building="road"].giant-connected .giant-art {
+  --paving: #f0d7a2;
+}
+
+.giant-plot[data-building="bridge"] .giant-art {
+  width: 100%;
+  height: 38%;
+  border-radius: 2px;
+}
+
+.giant-plot[data-building="bridge"] .giant-art {
+  background: repeating-linear-gradient(90deg, #805a3b 0 2px, #d4a669 2px 7px);
+  border-block: 3px solid #60452b;
+}
+
+.giant-plot[data-building="bridge"].giant-reinforced .giant-art {
+  border-color: #ffe198;
+  background: repeating-linear-gradient(90deg, #845b42 0 3px, #f8c677 3px 8px);
+}
+
+.giant-plot[data-ground="hall"] .giant-art::before,
+.giant-plot[data-building="house"] .giant-art::before,
+.giant-plot[data-building="workshop"] .giant-art::before {
+  inset: 15% 11% 6%;
+  background: linear-gradient(to right, #f4d293 0 70%, #c88651 70%);
+  clip-path: polygon(0 33%, 48% 0, 100% 33%, 100% 100%, 0 100%);
+}
+
+.giant-plot[data-ground="hall"] .giant-art::after,
+.giant-plot[data-building="house"] .giant-art::after,
+.giant-plot[data-building="workshop"] .giant-art::after {
+  inset: 4% 1% 8%;
+  background: linear-gradient(152deg, #b85c50 0 49%, #91483f 50%);
+  clip-path: polygon(0 43%, 48% 0, 100% 43%, 93% 48%, 54% 17%, 9% 48%, 42% 48%, 42% 68%, 60% 68%, 60% 48%, 9% 48%);
+}
+
+.giant-plot[data-ground="hall"] .giant-art::after {
+  background: linear-gradient(140deg, #205d61 0 48%, #153c50 49%);
+}
+
+.giant-plot[data-building="workshop"] .giant-art::after {
+  background: linear-gradient(143deg, #72547b 0 45%, #594367 46%);
+}
+
+.giant-plot[data-building="park"] .giant-art::before {
+  inset: 0 0 10%;
+  background:
+    radial-gradient(ellipse at 68% 58%, #35775a 0 26%, transparent 28%),
+    radial-gradient(ellipse at 36% 33%, #5d8a52 0 29%, transparent 31%),
+    linear-gradient(#82634b, #82634b) 54% 90% / 11% 40% no-repeat;
+}
+
+.giant-plot.giant-lit {
+  background: #c8d788;
+}
+
+.giant-plot.giant-lit .giant-art {
+  filter: drop-shadow(0 0 4px #fff2a1) drop-shadow(0 2px 0 #31462f50);
+}
+
+.giant-plot[data-building="house"].giant-lit .giant-art::after {
+  background: conic-gradient(from 25deg at 52% 56%, #aa5847 0 25%, #f9f38d 25% 51%, #ab5a49 51%);
+}
+
+.giant-power {
+  display: grid;
+  gap: 1px;
+  margin-top: 10px;
+  background: #efefd9;
+  border-radius: 10px;
+  padding: 6px 9px;
+}
+
+.giant-power-caption {
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.giant-power-labels {
+  font-size: 12px;
+}
+
+.giant-slider {
+  width: 100%;
+  min-height: 26px;
+  margin: 0;
+  accent-color: #396f51;
+}
+
+.giant-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.giant-city .giant-tool,
+.giant-city .giant-action,
+.giant-city .giant-onward {
+  color: var(--city-ink);
+  background: #f1e7cf;
+  border: 1px solid #d5c7a6;
+  border-radius: 9px;
+  min-height: 42px;
+}
+
+.giant-city .giant-tool {
+  display: grid;
+  justify-items: center;
+  padding: 3px 0 4px;
+  line-height: 1.15;
+  font-size: clamp(8px, 2.45vw, 12px);
+  font-weight: 700;
+}
+
+.giant-tool-icon {
+  font-size: 21px;
+}
+
+.giant-tool-price::before {
+  content: "● ";
+  color: #a35b22;
+}
+
+.giant-city button[aria-pressed="true"] {
+  background: #daedaf;
+  border-color: #416d44;
+  box-shadow: inset 0 -2px 0 #72965b;
+}
+
+.giant-helper {
+  margin: 5px 0;
+  min-height: 2.7em;
+  font-size: 13px;
+}
+
+.giant-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.giant-city .giant-action {
+  flex: 1;
+  padding-inline: 5px;
+  font-size: 11px;
+}
+
+.giant-city button:disabled {
+  cursor: default;
+  opacity: .46;
+}
+
+.giant-finish {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 11px;
+  background: #dcecac;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.giant-finish[hidden] {
+  display: none;
+}
+
+.giant-city .giant-onward {
+  padding: 6px 10px;
+  background: #285d46;
+  color: #fffdf5;
+  border-color: #285d46;
+  font-weight: 700;
+}
+
+.giant-plot[data-ground="slope"] {
+  background: repeating-linear-gradient(150deg, #a87051 0 7px, #c4855c 8px 11px, #e1a56f 11px 13px);
+}
+
+.giant-plot[data-ground="slope"]:not(.giant-terraced) .giant-art::before {
+  inset: 20% 5%;
+  background: #e7b77d;
+  clip-path: polygon(0 100%, 41% 20%, 55% 43%, 65% 0, 100% 100%);
+}
+
+.giant-plot[data-ground="slope"].giant-terraced {
+  background: repeating-linear-gradient(0deg, #88654a 0 3px, #91a662 3px 11px, #afbe79 11px 14px);
+}
+
+.giant-plot[data-ground="slope"].giant-terraced.giant-lit {
+  background: repeating-linear-gradient(0deg, #88654a 0 3px, #bbc97b 3px 11px, #e1e8a1 11px 14px);
+}
+
+.giant-city .giant-terrace-tool[hidden] {
+  display: none;
+}
+
+.giant-palette.giant-has-terrace {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}

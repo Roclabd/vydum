@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Выдум</string>
+    <style name="AppThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#4D40A7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#FAF8FF</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <color name="vydum_launcher_background">#FFF7E9</color>
+    <color name="vydum_splash_background">#FAF8FF</color>
+    <style name="AppTheme" parent="@style/AppThemeBase">
+        <item name="android:windowBackground">@drawable/vydum_launch_background</item>
+    </style>
+</resources>

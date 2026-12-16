@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="name"><title id="name">Выдум — знак</title><path fill="#302476" d="M66 51H164C190 51 210 72 210 98V164C210 191 190 211 163 211H103L64 237C58 241 50 237 50 230V208C30 203 16 185 16 163V99C16 73 37 51 66 51Z"/>
+<rect x="52" y="84" width="49" height="49" rx="11" fill="#FFF7E9"/>
+<rect x="52" y="144" width="49" height="35" rx="10" fill="#FFF7E9"/>
+<rect x="112" y="144" width="50" height="35" rx="10" fill="#FFF7E9"/>
+<path fill="#FFBF45" d="M140 83c3 17 10 24 27 27-17 3-24 10-27 27-3-17-10-24-27-27 17-3 24-10 27-27Z"/>
+<rect x="172" y="40" width="29" height="29" rx="7" fill="#FFBF45"/>
+<rect x="204" y="21" width="22" height="22" rx="5.5" fill="#302476"/>
+<rect x="230" y="7" width="14" height="14" rx="3.5" fill="#FFBF45"/></svg>

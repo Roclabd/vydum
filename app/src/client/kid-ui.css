@@ -1,0 +1,172 @@
+.kid-create { max-width: 720px; margin-inline: auto; }
+.kid-create .creator-layout { display: block; margin-top: 0; }
+.kid-create .idea-paper { padding: clamp(14px, 4vw, 28px); }
+.kid-create .idea-form label {
+  color: #17285a;
+  font-size: clamp(1.7rem, 7.4vw, 2.85rem);
+  max-width: 18ch;
+  margin-bottom: 4px;
+}
+.kid-create .idea-form textarea { min-height: 120px; }
+.kid-create .form-actions .button { min-height: 48px; }
+.kid-create .form-actions .primary { flex: 1 1 auto; }
+.kid-create #game-idea-message:empty { display: none; }
+.kid-create .input-note { margin: 0; }
+.kid-starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.kid-starter.button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  border: 1px solid #d5cbb4;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #203058;
+  font-size: clamp(.72rem, 3vw, .93rem);
+  text-align: center;
+  line-height: 1.2;
+  min-width: 0;
+  min-height: 44px;
+}
+.kid-starter:hover { border-color: #244adc; background: #fff2cc; }
+.kid-starter-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 56px;
+  height: clamp(56px, 17vw, 106px);
+  border-radius: 8px;
+  background: #ffdda0;
+}
+.kid-starter-art span {
+  width: min(100%, 96px);
+  height: 100%;
+  background: url(./assets/puppets.webp) 33.333% 0 / 400% 400%;
+}
+.kid-starter-art[data-art=robot] { background: #d7ecff; }
+.kid-starter-art[data-art=robot] span { background-position: 66.667% 33.333%; }
+.kid-starter-art[data-art=flock] { background: #dcedaa; }
+.kid-starter-art .kid-sheep, .walk-sheep .kid-sheep {
+  position: relative;
+  display: block;
+  width: 58%;
+  height: 45%;
+  background: #fffaf0;
+  border: 2px solid #554b51;
+  border-radius: 48% 52% 43% 46%;
+  box-shadow: inset 0 -4px #e6d9cd;
+}
+.kid-sheep::before {
+  content: '';
+  position: absolute;
+  inset: -14% -24% 20% 62%;
+  background: radial-gradient(circle at 30% 46%, #fff 0 8%, transparent 10%),
+    radial-gradient(circle at 69% 46%, #fff 0 8%, transparent 10%), #413a50;
+  border-radius: 45% 45% 54% 54%;
+  box-shadow: -4px -2px 0 -2px #413a50, 4px -2px 0 -2px #413a50;
+}
+.kid-sheep::after {
+  content: '';
+  position: absolute;
+  inset: 100% 17% -30%;
+  border-inline: 3px solid #413a50;
+}
+.kid-create .kid-more { margin-top: 14px; border-top: 1px solid #d9d0bc; }
+.kid-more summary { min-height: 44px; padding-block: 12px; font-weight: 750; cursor: pointer; }
+.kid-secondary { display: grid; gap: 10px; }
+.kid-secondary > .button { justify-self: start; }
+.kid-create .kid-choices { margin-top: 12px; }
+.kid-create .button, .kid-more summary { min-width: 44px; }
+.kid-create .kid-cancel[hidden], .kid-choices[hidden] { display: none; }
+#app:has(.kid-create) .nav-link { min-height: 44px; }
+
+.kid-walk .walk-goal {
+  color: #253969;
+  border-left: 4px solid #4a64c4;
+  background: #e7edff;
+  padding: 8px 10px;
+  border-radius: 0 8px 8px 0;
+  font-weight: 740;
+}
+.kid-walk .walk-finish {
+  background: #fff8df;
+  border: 1px solid #d0bd88;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.walk-publication:empty { display: none; }
+.walk-publication, .walk-published { color: #1d5e43; }
+.kid-walk .walk-grid.walk-cover { box-shadow: 0 0 0 3px #487a4e, 0 4px #a38158; }
+.walk-map { min-width: 0; }
+.walk-map-window { overflow-x: auto; padding: 3px 3px 6px; border-radius: 12px; }
+.walk-map-window .walk-grid { min-width: calc(44px * var(--width-cells)); }
+.walk-map-window .walk-grid button { min-width: 44px; min-height: 44px; }
+.walk-map-controls { display: flex; justify-content: space-between; gap: 8px; }
+.walk-map-controls[hidden] { display: none; }
+.kid-walk .walk-map-controls .button { flex: 0 0 44px; min-width: 44px; }
+.kid-walk .walk-first-target {
+  outline: 3px solid #243bba;
+  outline-offset: -3px;
+  z-index: 1;
+}
+.kid-walk .walk-first-target::before {
+  content: '';
+  position: absolute;
+  inset: auto auto 3px 3px;
+  width: 8px;
+  height: 8px;
+  background: #243bba;
+  border: 1px solid #fff;
+  transform: rotate(45deg);
+  z-index: 1;
+}
+.kid-walk .walk-grid [data-kind=house] { background: #ffe3a3; box-shadow: inset 0 0 0 2px #866437; }
+.kid-walk .walk-grid .walk-sheep.walk-follower { background-image: none; filter: none; }
+.kid-walk .walk-grid .walk-sheep.walk-friend { background-color: #b6e297; border-radius: 25%; }
+.kid-walk .walk-follower.walk-baby[data-heading]::after {
+  content: '';
+  position: absolute;
+  inset: auto 2px 2px auto;
+  border: 5px solid transparent;
+  border-left-color: #17285a;
+  transform: translateX(4px);
+}
+.kid-walk .walk-follower[data-heading=left]::after { rotate: 180deg; }
+.kid-walk .walk-follower[data-heading=up]::after { rotate: -90deg; }
+.kid-walk .walk-follower[data-heading=down]::after { rotate: 90deg; }
+.walk-melt {
+  position: absolute;
+  inset: 5%;
+  z-index: 3;
+  pointer-events: none;
+  animation: walk-melt .65s ease-out both;
+}
+.walk-melt::before, .walk-melt::after { content: ''; position: absolute; inset: 0; }
+.walk-melt::before {
+  background: #ecfbff;
+  clip-path: polygon(0 10%, 46% 39%, 64% 18%, 100% 39%, 61% 27%, 48% 49%, 8% 93%, 40% 47%);
+  animation: walk-crack .26s ease-in both;
+}
+.walk-melt::after {
+  inset: 16%;
+  border: 3px dashed #e2fbff;
+  border-radius: 50%;
+  animation: walk-splash .53s .12s ease-out both;
+}
+@keyframes walk-melt { to { opacity: 0; } }
+@keyframes walk-crack { to { opacity: 0; transform: scale(1.2); } }
+@keyframes walk-splash { from { transform: scale(.25); } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .walk-melt { display: none; } }
+
+.kid-robot .robot-goal { margin-top: 6px; color: #233868; font-size: .83rem; font-weight: 720; }
+.kid-robot .robot-first-move .robot-trail-tip,
+.kid-robot .robot-first-move .robot-start,
+.kid-robot .robot-first-move .robot-primary,
+.kid-robot .robot-palette.robot-first-move {
+  outline: 3px solid #234cbe;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.kid-robot .stamp-printed { box-shadow: inset 0 0 0 3px #35682c; }
+.kid-robot button, .kid-robot select { min-width: 44px; min-height: 44px; }

@@ -1,0 +1,31 @@
+.walk-grid .walk-hero.has-hero-art { background-image: none !important; }
+.hero-art-sprite, .hero-preview, .hero-stamp {
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #18254b);
+}
+.hero-art-sprite { width: 87%; height: auto; position: absolute; pointer-events: none; }
+.hero-studio, .hero-review { width: 100%; display: grid; gap: .75rem; min-width: 0; }
+.hero-studio { padding: .8rem; border-radius: 1.2rem; background: #fffaf0; border: 2px solid #20365d; }
+.hero-canvas {
+  justify-self: center; width: min(100%, 288px); height: auto; image-rendering: pixelated;
+  background: conic-gradient(#d7dfec 25%, #f6f7fb 0 50%, #d7dfec 0 75%, #f6f7fb 0) 0 0/12.5% 12.5%;
+  box-shadow: 0 0 0 2px #20365d; cursor: crosshair; touch-action: none; user-select: none;
+}
+.hero-display, .hero-tools { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-wrap: wrap; }
+.hero-inks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.hero-inks button { outline-offset: 2px; min-width: 0; }
+.hero-inks button[aria-pressed=true] { outline: 3px solid #142649; }
+.hero-inks button:nth-last-child(-n + 2) { grid-column: span 2; }
+.hero-studio .button:disabled { opacity: .53; }
+.hero-stamp { width: 28px; height: 28px; margin-right: .25rem; }
+.hero-review { background: #edf4ff; padding: 10px 12px; border-radius: 12px; }
+@media (prefers-reduced-motion:no-preference) {
+  .walk-game[data-finished=true] .hero-art-sprite { animation: studio-celebrate .48s ease-in-out 2; }
+  .walk-game[data-finished=false] .hero-art-moving { animation: studio-step .18s ease-out; }
+  @keyframes studio-celebrate { 50% { transform: translateY(-13%) rotate(9deg); } }
+  @keyframes studio-step { 50% { transform: translateY(-6%) rotate(-7deg); } }
+}
+.hero-moon { width: min(100%, 530px); margin: auto; display: grid; gap: .75rem; }
+.hero-moon > p { line-height: 1.4; font-weight: 600; }
+.hero-moon .moon { width: 100%; min-width: 0; }
+.hero-moon .diorama { width: 100%; }

@@ -1,0 +1,95 @@
+.sundae{max-width:480px;margin:auto;color:#1c3051;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:.89rem;line-height:1.35;font-weight:650}
+.sundae header>span,.delivery-source{font-size:.76rem;color:#436079}
+.sundae h1{font-size:clamp(1.48rem,6.8vw,2rem);margin:3px 0 10px}
+.sundae h2{font-size:1.18rem;margin-top:8px}
+.sundae .button{min-height:44px;padding:8px 11px;font-size:.81rem;line-height:1.25}
+.sundae .button:disabled{cursor:default}
+.sundae .button[aria-pressed=true]{color:white;background:#193c71;border-color:#193c71}
+.delivery-tabs,.dispatch-tools,.delivery-actions,.edit-picker,.delivery-properties,.rule-form,.test-pair{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.sundae .button{flex:auto}
+.delivery-tabs{background:#e2e8eb;border-radius:15px;padding:3px}
+.delivery-tabs .button:not([aria-pressed=true]){background:none;border-color:transparent;color:#163765}
+.sundae-map{position:relative;isolation:isolate;width:100%;aspect-ratio:1.2;background:radial-gradient(ellipse at 42% 33%,#fffdfa90,transparent 58%),linear-gradient(154deg,#78ceeb,#bcf1eb);border-radius:24px;overflow:hidden;box-shadow:0 4px #5591a9;margin-bottom:3px}
+.sundae-map:before,.sundae-map:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--grain);opacity:.37}
+.sundae-map:after{inset:21% auto auto -9%;width:18%;height:8%;background:#fffaf0;border-radius:50%;box-shadow:6px -9px 0 #fffaf0,315px 124px 0 #fffaf0,340px 112px 0 #fffaf0,173px -58px 0 #fffaf0}
+.sundae-map.night{background:radial-gradient(#ffe197 1px,transparent 1.6px) 0 0/24px 33px,linear-gradient(145deg,#17275c,#3864a0)}
+.sundae-map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sundae-map line{stroke:#23457c;stroke-width:1;stroke-dasharray:1.2 2.2;stroke-linecap:round}
+.sundae-map .crossing{stroke:white;stroke-width:1.45}
+.sundae-map.night line{stroke:#f6cb60}
+.sky-hour{position:absolute;left:67%;transform:translateX(-50%);top:6px;background:#ffe597;color:#423044;border-radius:15px;font-size:.73rem;padding:3px 7px}
+.sundae-isle{position:absolute;transform:translate(-50%,-50%);width:23%;height:21%;min-width:44px;min-height:44px;display:grid;place-items:center;touch-action:manipulation;padding:0;isolation:isolate;color:#142957;border:0;background:transparent;-webkit-tap-highlight-color:transparent}
+.sundae-isle:before{content:"";position:absolute;z-index:-1;inset:23% 4% 12%;background:#a2d977 var(--grain);border-radius:53% 44% 50% 49%;box-shadow:0 4px #4e985e,0 11px #a96345,0 14px #75463e,0 19px 6px #245a7544;border:2px solid #34725b}
+.sundae-isle:disabled{cursor:default;opacity:1}
+.sundae-isle.near:before,.sundae-isle.vacant:before{outline:3px solid #fff9bb;outline-offset:1px}
+.sundae-isle.near:hover:before,.sundae-isle.vacant:hover:before{background-color:#ffe781}
+.sundae-isle:is(.water,.frozen):before{inset:9% 1% 7%;background:#238aca;border-color:#165f91;box-shadow:0 4px #175998}
+.sundae-isle.frozen:before{background:#c9ffff;border-radius:26%;border:2px solid white;box-shadow:0 5px #61bbc5}
+.sundae-isle.shade:after{content:"";position:absolute;top:-3%;width:82%;height:24%;background:repeating-linear-gradient(90deg,#d34058 0 9px,#fff 9px 18px);border:2px solid #543837;border-radius:18px 18px 5px 5px}
+.sundae-isle>svg{position:absolute;inset:-9% 0 auto;width:100%;height:75%;pointer-events:none;filter:drop-shadow(0 3px 1px #19223933)}
+.sundae-isle[data-object=water]>svg{top:13%;height:60%}
+.sundae-isle.occupied>svg,.sundae-isle.occupied .guest-0,.sundae-isle.occupied .guest-1{transform:translateX(-22%) scale(.75)}
+.sundae-isle .station-name{position:absolute;top:81%;font-size:clamp(.65rem,2.9vw,.76rem);padding:2px 6px;color:#183059;font-weight:800;border-radius:7px;background:#fff9e9;white-space:nowrap;box-shadow:0 2px #223a5a36;pointer-events:none}
+.sundae-isle.near .station-name{background:#ffe37b}
+.sundae-isle.selected:before{outline:4px solid #f75636;outline-offset:2px}
+.arranging .sundae-isle[data-object]{touch-action:none;cursor:grab}
+.sundae-isle.moving{translate:var(--shift);z-index:5;cursor:grabbing}
+.courier-face{position:absolute;width:72%;aspect-ratio:1;bottom:25%;background:url(../assets/puppets.webp) no-repeat;background-size:400% 400%;filter:drop-shadow(0 2px #fff);pointer-events:none}
+.courier-face.guest-0{background-position:66.6667% 0}
+.courier-face.guest-1{background-position:33.3333% 33.3333%}
+.courier{background-position:33.3333% 0;right:-4%;bottom:21%;width:82%}
+.parcel{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 12px;border-radius:12px;background:#fffdf6;border:1px solid #dbd3bc}
+.parcel strong{font-size:.96rem}
+.parcel span:last-child{font-size:.78rem;color:#50576a}
+.thermo{grid-column:2;grid-row:1/3;background:#d9ecff;color:#154481;border-radius:10px;padding:6px 10px;font-size:1.04rem;font-weight:850;font-variant-numeric:tabular-nums}
+.thermo.warm{background:#ffe0c0;color:#912d16}
+.delivery-instruction{min-height:2.6em}
+.delivery-actions:empty{display:none}
+.delivery-actions .button{min-height:51px}
+.flavor svg{height:36px;width:33px;color:#ff6b85;flex:none}
+.flavor-1 svg{color:#8e7cdc}
+.sundae .flavor{padding:6px;font-size:.78rem}
+.delivery-properties{align-items:center;justify-content:space-between}
+.sundae input{width:100%;border:2px solid #426899;background:#fffdf8;border-radius:12px;padding:9px 10px;min-height:46px;color:#183059;font-size:16px}
+.rule-form input{flex:1;min-width:145px}
+.delivery-diff,.delivery-win,.law-note{padding:12px;background:#fff0bf;border-radius:14px;display:grid;gap:8px}
+.delivery-win{background:#cff0d4}
+.sun-test{display:grid;gap:9px}
+.test-pair>div{flex:1;text-align:center;border-radius:12px;display:grid;place-items:center;padding:7px;min-width:0;font-size:.79rem}
+.test-ice{background:#ddfafa}.test-water{background:#17649f;color:white}
+.test-pair svg{width:56px}
+.sundae summary{min-height:44px;cursor:pointer}
+.sundae details img{max-width:100%;height:auto}
+@media(max-width:410px){.sundae .button{padding-inline:7px}.delivery-actions .button{font-size:.76rem}.sundae{gap:8px}.sundae-map{aspect-ratio:1.16}}
+@media(prefers-reduced-motion:no-preference){
+ .courier{animation:sundae-flap 1.7s ease-in-out infinite alternate}
+ .sundae-isle.near:before{animation:sundae-signal 1s ease-in-out infinite alternate}
+ .replaying .test-pair svg{animation:sundae-repeat .85s both}
+ @keyframes sundae-flap{to{transform:translateY(-5px) rotate(4deg)}}
+ @keyframes sundae-signal{to{outline-offset:4px}}
+ @keyframes sundae-repeat{from{opacity:.1;transform:scale(.3) rotate(-35deg)}65%{transform:scale(1.1)}}
+}
+.sundae .preparing{position:relative;overflow:hidden;touch-action:none;user-select:none}
+.preparing .cooling{position:absolute;inset:auto auto 0 0;height:7px;width:0;background:#75efee;transition:width .1s}
+.sundae-map[data-theme=reef]:not(.night){background:radial-gradient(circle,#fff6 1px,transparent 2px) 0 0/25px 33px,linear-gradient(#7eebdc,#2185b6)}
+.sundae-map[data-theme=post]:not(.night){background:linear-gradient(160deg,#94b6ed,#f8d6e0)}
+.sundae-map[data-theme=post] .sundae-isle:not(.water,.frozen):before{background:#fffaf0;box-shadow:0 6px #ceceea,0 11px #889ac7;border-color:#4570aa}
+.sundae-map[data-theme=reef] .sundae-isle:not(.water,.frozen):before{background:#ffbc91;box-shadow:0 6px #ea6c63,0 11px #af4a5e;border-color:#874756}
+.destination,.depot{position:absolute;width:60%;aspect-ratio:1;bottom:25%;pointer-events:none}
+[data-theme=reef] .depot{background:url(../assets/faces.webp) 0% 75%/500% 500%}
+[data-theme=reef] .destination{background:radial-gradient(ellipse at 50% 20%,#ff7b5d 23%,transparent 25%),radial-gradient(ellipse at 20% 40%,#fd5b6c 20%,transparent 21%),radial-gradient(ellipse at 78% 45%,#ff4968 23%,transparent 24%),radial-gradient(ellipse at 50% 70%,#e9276a 35%,transparent 36%)}
+[data-theme=post] :is(.depot,.destination){background:linear-gradient(35deg,transparent 47%,#353e88 48% 52%,transparent 53%),linear-gradient(-35deg,transparent 47%,#353e88 48% 52%,transparent 53%),#fffaf0;border:2px solid #353e88;border-radius:4px;aspect-ratio:1.45}
+[data-theme=post] .destination{background-color:#ffcd52}
+.sundae .delivery-actions .flavor{min-width:0}
+@media(max-width:410px){.sundae .rule-form input{font-size:16px;flex-basis:100%}.sundae-isle .station-name{font-size:.64rem}.sky-hour{top:3px}}
+@media(prefers-reduced-motion:reduce){.preparing .cooling{transition:none}}
+.sundae-isle>svg.thaw{background:#b3f5ff;border-radius:22px;z-index:3}
+.sundae-isle.occupied{z-index:2}
+.sundae-isle.moving{z-index:5}
+.sundae-isle.occupied:is([data-object=cafe],[data-object=customer]) .courier{right:-9%;width:65%}
+.sundae-isle.occupied[data-object=customer] :is(.guest-0,.guest-1,.destination){transform:translateX(-31%) scale(.8)}
+.sundae-isle.occupied[data-object=cafe] .depot{transform:translateX(-30%) scale(.8)}
+.sundae-isle[data-spot=f02].occupied .courier{right:0}
+.sundae-isle[data-spot=f02].occupied>svg{margin-left:-5%}
+.sundae-isle.occupied[data-object=cafe]>svg{transform:translateX(-20%) scale(.91)}
+@media(prefers-reduced-motion:no-preference){.replaying .test-water svg{animation:sundae-thaw 1.1s both}@keyframes sundae-thaw{0%,45%{transform:scale(.3);opacity:.2}100%{transform:none;opacity:1}}}

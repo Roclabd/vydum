@@ -1,0 +1,40 @@
+.aqueduct{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;gap:12px;padding:22px 10px 24px;border-radius:22px;color:white;background:#193458 var(--grain);perspective:460px;margin:12px auto}
+.aqueduct>*{padding:9px 5px}
+.aqueduct .button.step{width:74%;height:clamp(54px,10dvh,100px);font-size:2rem;opacity:1;border-inline:6px solid #bf6811;transform:rotateX(39deg);box-shadow:0 12px #9f591e,0 24px 12px #102746}
+.aqueduct.map .button.step{transform:none;box-shadow:none}
+.aqueduct .soaked{background:#80e7ff!important;color:#163356;border-radius:12px}
+.raindrop{position:fixed;pointer-events:none;width:15px;height:18px;border-radius:80% 10% 70% 60%;transform:rotate(-45deg);background:#40d9ff;border:2px solid white;box-shadow:0 0 8px #007bff}
+.moon{max-width:530px;text-align:center;margin:auto}
+.moon h1{font-size:clamp(1.6rem,6vw,2.4rem)}
+.moon p{font-size:.92rem;font-weight:650;margin:6px auto}
+.diorama{position:relative;display:flex;align-items:center;justify-content:center;gap:2%;aspect-ratio:1.08;max-height:53dvh;margin:auto;background-color:#19265a;background-image:radial-gradient(#ffe49e 1px,transparent 1.6px),radial-gradient(#accaff 1px,transparent 1.5px),linear-gradient(#142050,#364889);background-position:0 0,13px 10px,0 0;background-size:71px 61px,43px 49px,100% 100%;color:white;overflow:hidden;border-radius:22px}
+.diorama canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.world-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:10px 0}
+.floor{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:47%}
+.floor b{grid-column:span 3}
+.floor .button{padding:0;min-width:0}
+.floor .button:enabled,.button.step{background:#ffcf44;color:#202239;box-shadow:0 3px #ae6116}
+.floor .button.here{background:#b6fddd;opacity:1}
+.aqueduct{gap:16px;padding:4px 8px 14px;background:radial-gradient(#ffffff25 1px,transparent 1.5px) 0 0/19px 19px,linear-gradient(#1b346f,#355998);isolation:isolate}
+.aqueduct b{font-size:.77rem;display:grid;justify-items:center;min-width:60px;padding:3px}
+.aqueduct b svg{width:clamp(42px,8dvh,68px);filter:drop-shadow(0 3px #16296055)}
+.aqueduct .button.step{position:relative;width:58%;min-width:44px;padding:0;transform-style:preserve-3d;transform:rotateX(29deg) rotateZ(var(--tilt));transition:transform .23s;box-shadow:0 6px #ad5a1d,0 13px 10px #16234599;border-radius:6px;border:0;background-color:#ffdc68}
+.aqueduct .button.step:before,.aqueduct .button.step:after{content:"";position:absolute;inset:0 auto 0 0;width:10px;transform-origin:left;transform:rotateY(-80deg);background:#f99635;border-right:3px solid #fff0a8}
+.aqueduct .button.step:after{left:auto;right:0;transform-origin:right;transform:rotateY(80deg)}
+.aqueduct.map .step:before,.aqueduct.map .step:after{display:none}
+.aqueduct:not(.map) .step span{transform:rotate(calc(-1 * var(--tilt)))}
+.raindrop{left:0;top:0;z-index:2}
+.blueprint{background:#19265a;color:white;border-radius:22px;padding:14px 8px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.level-grid b{grid-column:1/-1;font-size:14px}
+.level-grid .button{position:relative;padding:1px;min-width:0;font-size:14px;min-height:43px;border-radius:11px;background:#dce5ff;color:#142858;border:none}
+.level-grid .button.empty{color:#cedbff;background:#fff1;border:1px dashed #fff6}
+.level-grid .button.picked{background:#214cc9;color:white;outline:3px solid white}
+.level-grid .button.joined{background:#ffda74;color:#162940}
+.level-grid .button.east:after,.level-grid .button.south:before{content:"";position:absolute;background:#ffda74}
+.level-grid .button.east:after{width:10px;height:5px;left:100%;top:48%}
+.level-grid .button.south:before{height:10px;width:5px;left:48%;top:100%}
+.level-grid .button.stairs span:after{content:'↕';color:#b54909}
+.maker .world-controls{flex-wrap:wrap;align-items:center;justify-content:center}
+.maker .world-controls .button{flex:none;padding:6px 12px}
+.maker p{min-height:43px;display:grid;place-items:center}

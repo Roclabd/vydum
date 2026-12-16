@@ -1,0 +1,204 @@
+.gravity-expedition {
+  box-sizing: border-box;
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.4rem);
+  display: grid;
+  gap: 0.7rem;
+  color: #f3f5ff;
+  background: linear-gradient(150deg, #242b51, #141a32 58%, #1c2943);
+  border: 1px solid #49577f;
+  border-radius: 1.4rem;
+  box-shadow: 0 1.1rem 2.4rem #0d142647;
+  font-family: system-ui, sans-serif;
+  text-align: left;
+}
+
+.gravity-expedition *, .gravity-expedition *::before, .gravity-expedition *::after {
+  box-sizing: border-box;
+}
+
+.gravity-expedition__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.gravity-expedition__header p {
+  margin: 0 0 0.26rem;
+  color: #a4e7d9;
+  font-size: 0.78rem;
+  font-weight: 720;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.gravity-expedition__header h2 {
+  margin: 0;
+  color: #f3f5ff;
+  font-size: clamp(1.05rem, 5vw, 1.9rem);
+  font-weight: 790;
+  line-height: 1.12;
+}
+
+.gravity-expedition button {
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #667aa9;
+  border-radius: 0.8rem;
+  color: #f1f5ff;
+  background: #2b385e;
+  font: inherit;
+  font-weight: 720;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gravity-expedition button:focus-visible,
+.gravity-expedition canvas:focus-visible {
+  outline: 3px solid #a4e7d9;
+  outline-offset: 3px;
+}
+
+.gravity-expedition button:disabled {
+  color: #b6c1df;
+  border-color: #506082;
+  background: #232d49;
+  cursor: default;
+}
+
+.gravity-expedition__reset {
+  min-width: 44px;
+  flex: 0 0 auto;
+  font-size: 1.45rem !important;
+}
+
+.gravity-expedition__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.32rem 0.55rem;
+  color: #d7e3ff;
+  font-size: 0.75rem;
+  font-weight: 630;
+}
+
+.gravity-expedition__stats span {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #46567b;
+  border-radius: 1rem;
+  background: #18213c;
+}
+
+.gravity-expedition__stats [data-gravity-samples] {
+  color: #9af4dc;
+}
+
+.gravity-expedition__map {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #5f70a0;
+  border-radius: 0.9rem;
+  background: #101327;
+  box-shadow: inset 0 0 1rem #0a0c1a8c;
+}
+
+.gravity-expedition__map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 15 / 10;
+  border-radius: inherit;
+  touch-action: none;
+  user-select: none;
+}
+
+.gravity-expedition__hint {
+  margin: 0;
+  min-height: 2lh;
+  color: #dce5fe;
+  font-size: 0.88rem;
+  line-height: 1.34;
+}
+
+.gravity-expedition__controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.gravity-expedition__controls button {
+  display: grid;
+  place-items: center;
+  gap: 0.06rem;
+  min-width: 0;
+  padding: 0.34rem 0.15rem;
+}
+
+.gravity-expedition__controls button span {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.gravity-expedition__controls button small {
+  font: inherit;
+  font-size: 0.69rem;
+}
+
+.gravity-expedition__controls [aria-pressed="true"] {
+  border-color: #87e8d2;
+  color: #aeffe6;
+  background: #204949;
+}
+
+.gravity-expedition .gravity-expedition__switch:enabled,
+.gravity-expedition__win button {
+  border-color: #cbfeec;
+  color: #132d32;
+  background: #a2f5dd;
+}
+
+.gravity-expedition__win {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 1rem;
+  border-radius: inherit;
+  color: #eafbf8;
+  background: #151f39ee;
+  text-align: center;
+}
+
+.gravity-expedition__win[hidden] {
+  display: none;
+}
+
+.gravity-expedition__win strong {
+  color: #a2f5dd;
+  font-size: clamp(1.15rem, 5vw, 2rem);
+}
+
+.gravity-expedition__win span {
+  font-size: 0.84rem;
+}
+
+.gravity-expedition__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.gravity-expedition__actions button {
+  flex: 1;
+  font-size: 0.83rem;
+}
+
+.gravity-expedition .gravity-expedition__exchange:enabled {
+  border-color: #ffeda3;
+  color: #382814;
+  background: #ffcf84;
+}

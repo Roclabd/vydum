@@ -1,0 +1,27 @@
+.sp-studio {width:min(100%,840px);margin:auto;padding:10px 0 36px;color:#142953}
+.sp-row,.sp-tools,.sp-share,.sp-studio form {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sp-row {justify-content:space-between}
+.sp-studio h1 {font-size:clamp(21px,4vw,32px)}
+.sp-goal {font-weight:750;line-height:1.3;margin-bottom:10px}
+.sp-studio .button {font-size:14px;min-height:44px;padding:8px 13px}
+.sp-note,.sp-diff {font-weight:620;font-size:14px}
+.sp-note:not(:empty) {margin-block:8px;padding:9px 13px;background:#fff2bc;border-radius:12px}
+.sp-diff {padding:6px 0}
+.sp-compass {flex:1;font-size:14px}
+.sp-studio select,.sp-studio input {min-height:44px;max-width:100%;padding:8px 10px;background:white;border-radius:13px;border:1px solid #b5c0cd;font:inherit;color:inherit}
+.sp-studio input {flex:1;min-width:130px}
+.sp-plan {display:block;width:min(100%,600px);margin:auto;touch-action:none;border-radius:22px;cursor:grab}
+.sp-win {padding:16px;border-radius:18px;margin-top:10px;background:#ffdd6a;text-align:center}
+.sp-win p {padding:8px}
+.sp-share details img {display:block}
+.sp-share summary {cursor:pointer;padding:10px}
+.sp-share:empty {display:none}
+.sp-share {padding:16px;background:#fff;border-radius:18px}
+@media(max-width:450px){
+  .sp-row .button {font-size:13px;padding:8px 10px}
+  .sp-studio .space-world-view {height:47dvh}
+}
+.sp-dialog {flex-basis:100%;border-radius:16px;background:#e6eeff;padding:0 12px}
+.sp-dialog summary {padding:14px 0;color:#173b9c;cursor:pointer;font-weight:800}
+.sp-dialog p {font-size:14px}
+.sp-dialog>.button {margin:0 6px 10px 0}

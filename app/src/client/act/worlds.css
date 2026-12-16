@@ -1,0 +1,109 @@
+.terrain,.act-cover{--floor:#fffbefbf;--stone:#675441;--tint:#fff4d8;--edge:#4733535e;--shape:9%}
+.sleep{--floor:#ede6ffd9;--tint:#dcd1fc;--stone:#564278;--shape:23%}
+.carry{--floor:#ffeed3ce;--tint:#ffe1b4;--stone:#b95c32;--shape:42%}
+.follow{--floor:#e4ffb9cf;--tint:#cdeda6;--stone:#437030;--shape:20% 5%}
+.throw{--floor:#e2f8ffcf;--tint:#c3eafa;--stone:#2579b0;--shape:12% 24%}
+.lever{--floor:#e1ddedc9;--tint:#a7a5cf;--stone:#44395e;--shape:3%}
+.bridge{--floor:#fff1bddd;--tint:#98e3cf;--stone:#267468;--shape:16%}
+.shape{--floor:#ffdfadda;--tint:#ffbc83;--stone:#86512b;--shape:30% 12%}
+.paint{--floor:#fffdf6de;--tint:#f5d6ef;--stone:#483c72;--shape:5%}
+.light{--floor:#293967d9;--tint:#324271;--stone:#141736;--edge:#ffffff47}
+.swim{--floor:#ccf2ffbd;--tint:#9fddff;--stone:#19589d;--shape:33%}
+.hide{--floor:#d8f6c1cb;--tint:#88cc9c;--stone:#144736;--shape:32% 5%}
+.act .stage-paper{overflow:hidden;border-radius:4%;box-shadow:0 4px 0 #18234829}
+.paper-grid.terrain{background-image:url(../assets/landscapes.webp);background-size:400% 400%;padding:6%;gap:1%;isolation:isolate;border-radius:4%;overflow:hidden}
+.terrain .tile{border:1px solid var(--edge);background:var(--floor);border-radius:var(--shape);box-shadow:inset 0 2px #ffffff57,0 2px 0 var(--edge);overflow:visible}
+.terrain.slide .tile:not(.block,.beam,.river){background-image:linear-gradient(125deg,transparent 35%,#ffffff57 36% 41%,transparent 42% 45%,#ffffff40 46% 52%,transparent 53%)}
+.terrain .block{background:var(--stone);box-shadow:inset 0 4px #ffffff32,inset 0 -5px #100f3638}
+.block:after{content:"";position:absolute;inset:23% 17%;border:2px dashed #ffffff47;border-radius:inherit}
+.terrain .here{z-index:3;box-shadow:inset 0 0 0 3px #1449cb;background-color:#fff7d1}
+.cutout,.doll,.projectile{display:block;position:absolute;pointer-events:none;inset:0;transform-origin:50% 90%}
+.cutout{background-size:400% 400%;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #2019333d)}
+.figure{background-image:url(../assets/puppets.webp);animation:breathe 2.3s ease-in-out infinite alternate;inset:5%;scale:var(--face,1) 1}
+.object{background-image:url(../assets/props.webp);inset:8%}
+.doll{z-index:2;filter:drop-shadow(1px 1px white) drop-shadow(-1px -1px white)}
+.doll:before{content:"";position:absolute;inset:82% 12% 1%;border-radius:100%;background:#16234935}
+.doll .object{inset:45% -6% -3% 52%;border-radius:50%}
+.doll .scarf{position:absolute;left:34%;top:61%;width:41%;height:13%;background:radial-gradient(white 1px,transparent 1.5px) 0 0/6px 6px,#e9362b;border-radius:20%;transform:rotate(-8deg)}
+.terrain .bubble{top:-8%;right:-6%;padding:1px 4px;color:#522360;font-size:clamp(10px,3vw,15px);background:white;box-shadow:0 1px 3px #20346033}
+.terrain .here>.object,.terrain .here>.npc{inset:-4% 55% 55% -4%}
+.terrain .tiny .figure{inset:36% 20% 4%}
+.terrain .big .figure{inset:-17% -8% 2%}
+.terrain .river{background:#008fc4;box-shadow:inset 0 4px #004d9c77}
+.terrain .beam{background:repeating-linear-gradient(45deg,#ffcf44 0 7px,#ffe883 7px 12px)}
+.terrain .open-door{border:4px dashed #337745;background:#a2e8af}
+.terrain .flow,.terrain .pigment{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(19px,6vw,32px);font-weight:900;color:white}
+.terrain .pigment{color:var(--dye);background:#fffaf6;border:3px dashed var(--dye);border-radius:12%}
+.terrain .jar .pigment,.terrain .painted .pigment{border:2px solid white;color:white;background:var(--dye);text-shadow:0 1px 3px #102252}
+.terrain .jar .pigment{border-radius:50%;inset:10%;box-shadow:0 3px var(--stone)}
+.terrain .turned{scale:-1 1}
+.terrain .off{filter:grayscale(1) brightness(.7)}
+.terrain .landing,.terrain .changed{outline:4px solid #1346c6;outline-offset:-3px}
+.terrain .previous{outline:3px dashed #ba2340;outline-offset:-4px}
+.terrain .splashed{background:#4b9eec}
+.terrain .pop-in{animation:appear .43s ease-out}
+.terrain .projectile{z-index:5}
+.terrain.won .player .figure{animation:cheer .66s ease-in-out 2}
+.terrain.lost .player .figure{animation:fright .13s alternate 5}
+.terrain .previous .doll{opacity:.42}
+.terrain .here .figure{filter:drop-shadow(0 2px 2px #12204d55)}
+.act .direction{background:var(--action);box-shadow:0 4px #132451}
+.act .turn span{max-width:62%;font-size:.77rem}
+.act .mix-head .doll{position:relative;width:45px;height:45px;flex:none}
+.act-cover{background-color:var(--tint)}
+.act-cover>.doll{inset:12% auto 5% 1%;aspect-ratio:1}
+.act-cover .paper-grid.terrain{padding:3%;gap:0}
+.act-cover .bubble,.act-cover .doll:before{display:none}
+.act-cover .pigment,.act-cover .flow{font-size:11px}
+.act-cover .figure{animation:none}
+.act .edit-law .word:disabled{opacity:1}
+@keyframes breathe{to{transform:scale(.97,1.04) rotate(3deg)}}
+@keyframes appear{0%{transform:scale(.35) rotate(-24deg)}65%{transform:scale(1.13) rotate(7deg)}}
+@keyframes cheer{50%{transform:translateY(-28%) rotate(16deg)}}
+@keyframes fright{from{transform:rotate(8deg)}to{transform:rotate(-8deg)}}
+@media(max-height:700px){.act .mix-goal{line-height:1.2}.act .turn{margin:4px auto}.act .mix-head h1{font-size:1.08rem}}
+@media(prefers-reduced-motion:reduce){.terrain *{animation:none!important}}
+.land{isolation:isolate}
+.land:before{content:"";position:absolute;inset:0;background-image:url(../assets/mix-worlds.webp);background-size:400% 500%;background-position:var(--bx) var(--by);z-index:-1}
+.album .land:before{display:none}
+.album .land,.paper-cover .land{background-image:url(../assets/mix-worlds.webp);background-size:400% 500%;background-position:var(--bx) var(--by)}
+.album .land{padding:5%;gap:.6%}
+.album .land:not(.echo):after{display:none}
+.land .square:not(.trail,.wet,.risk,.crack){background-color:#fffdf1c4;border-color:#374f8969;border-radius:12%}
+.land.echo .square:not(.wet,.risk){background-color:#fffdf2a8;border-radius:3%}
+.land:is(.gravity,.lights,.web,.rain,.blink) .square:not(.trail,.wet,.risk,.crack){background-color:#dbe5ffc9}
+.land:is(.snake,.duo,.flood) .square:not(.trail,.wet,.risk,.crack){border-radius:34%}
+.land .square.wall svg{filter:hue-rotate(var(--wall-hue)) drop-shadow(0 3px #24121338)}
+.land .square:has(.doll)>svg:not(.hero,.second){width:43%;height:43%;inset:0}
+.land .doll.second{filter:brightness(.63) sepia(1) saturate(8) hue-rotate(186deg) drop-shadow(1px 2px #fff)}
+.land .doll.past{opacity:.42;filter:grayscale(1)}
+.land.won .player .figure{animation:cheer .66s ease-in-out 2}
+.land.lost .player .figure{animation:fright .13s alternate 5}
+.mix-head>.doll{position:relative;width:45px;height:45px;flex:none}
+.paper-cover>.doll{inset:12% auto 5% 1%;aspect-ratio:1}
+.paper-cover .doll .figure{animation:none}
+.paper-cover .doll .scarf{max-height:12px}
+.land .doll.hero{animation:none}
+.land .square.landing{outline:2px solid #fff;outline-offset:-6px}
+.doll .figure.custom-figure{background-size:contain}
+.doll.sketch .figure{filter:grayscale(1) contrast(1.45) opacity(.8)}
+.terrain .here .doll.sketch .figure{filter:grayscale(1) contrast(1.45) opacity(.8)}
+.doll.sketch.paper-outline .figure{background:#fffaf0;border:2px dashed #28345e;border-radius:47% 50% 40% 42%;display:grid;place-items:center}
+.doll.sketch.paper-outline .figure:after{content:"?";font:bold 1.5rem Georgia;color:#384474}
+.doll .scarf{background-color:var(--chosen,#e9362b)}
+.doll .figure.reveal{animation:ink-in .72s ease-out}
+@keyframes ink-in{0%{clip-path:inset(90% 0 0);filter:grayscale(1)}60%{clip-path:inset(0);transform:translateY(-13%) scale(1.1)}100%{transform:none}}
+.doll .figure.tinted:after{content:"";position:absolute;inset:0;background:var(--chosen);mask-image:var(--sprite-mask,url(../assets/puppets.webp));mask-size:400% 400%;mask-position:inherit;mask-repeat:no-repeat;mix-blend-mode:color;opacity:.85}
+.doll .custom-figure.tinted:after{mask-size:contain}
+.doll.sketch .figure.tinted:after{display:none}
+/* Approved strips: standing, walking, cheering and resting. */
+.doll .figure.pose-strip{background-size:400% 100%;background-position:var(--frame,0%) center}
+.doll .figure.pose-strip.tinted:after{mask-size:400% 100%}
+.stage-paper .player.stepping{--frame:33.333333%}
+.stage-paper .won .player{--frame:66.666667%}
+@media(prefers-reduced-motion:no-preference){
+ .stage-paper .paper-grid:not(.won,.lost) .player:not(.stepping,.past):has(.pose-strip){animation:nap 0s 15s forwards}
+ .stage-paper .paper-grid:not(.won,.lost) .player:not(.stepping,.past):has(.pose-strip):after{content:"Zzz";position:absolute;top:-7%;right:0;font-size:.68rem;font-weight:800;border-radius:8px;color:#312067;background:#fff;padding:1px 4px;opacity:0;animation:rest-mark 0s 15s forwards}
+}
+@keyframes nap{to{--frame:100%}}
+@keyframes rest-mark{to{opacity:1}}

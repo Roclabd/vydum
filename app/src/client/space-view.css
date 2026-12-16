@@ -1,0 +1,70 @@
+.space-world-view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  min-height: 310px;
+  height: clamp(310px, 55dvh, 610px);
+  border-radius: 22px;
+  background: #3a5e83;
+}
+.space-world-view > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.space-world-view :focus-visible,
+.space-world-view:focus-visible {
+  outline: 3px solid #fff0a3;
+  outline-offset: -4px;
+}
+.space-movement {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.space-movement-actions {
+  display: grid;
+  gap: 8px;
+}
+.space-movement button {
+  pointer-events: auto;
+  touch-action: none;
+  margin: 0;
+  padding: 0 11px;
+  min-height: 44px;
+  border: 2px solid #fff9;
+  border-radius: 15px;
+  box-shadow: 0 3px 9px #14213255;
+  background: #172641e6;
+  color: white;
+  font: 700 14px system-ui;
+}
+.space-movement .space-stick {
+  position: relative;
+  width: 81px;
+  height: 81px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: grab;
+  background: radial-gradient(circle at center, #ffebaa54 0 26%, #152646bd 28% 100%);
+}
+.space-stick span {
+  position: absolute;
+  inset: calc(50% - 15px);
+  border-radius: 50%;
+  background: #ffe098;
+  box-shadow: inset 0 -3px 0 #d484465e;
+  pointer-events: none;
+}
+.space-movement button:active {
+  background-color: #475983;
+}
+.space-altitude {position:absolute;top:10px;left:10px;background:#172641e6;color:white;font:700 14px system-ui;padding:7px 12px;border-radius:20px;pointer-events:none}

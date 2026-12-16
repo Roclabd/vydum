@@ -1,0 +1,49 @@
+﻿.rain-world{background:#fffcf4;overflow:hidden;border:2px solid #264563;border-radius:20px;box-shadow:0 4px #264563;color:#173857;font-family:inherit}
+.rain-meter{display:flex;align-items:center;gap:12px;padding:12px;font-size:.86rem}
+.rain-meter progress{flex:1;min-width:0;height:14px;accent-color:#1477b1}
+.rain-field{position:relative;display:grid;grid-template-columns:repeat(var(--across),minmax(0,1fr));touch-action:none;user-select:none;isolation:isolate;background:radial-gradient(circle at 84% 17%,#ffe499 0 7%,transparent 7.3%),radial-gradient(ellipse at 30% 106%,#95c95b 0 39%,transparent 39.5%),radial-gradient(ellipse at 95% 100%,#5eae83 0 36%,transparent 36.5%),linear-gradient(#8ed6f5,#e2f5ed)}
+.rain-night .rain-field{background:radial-gradient(circle at 84% 17%,#fff5b9 0 6%,transparent 6.4%),radial-gradient(#ffe8af 1px,transparent 1.5px) 0 0/47px 41px,linear-gradient(#192354,#485691 74%,#296358)}
+.rain-bed{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;background:transparent;color:inherit;height:clamp(170px,calc(46dvh / var(--rows)),370px);min-height:44px;min-width:0;cursor:pointer;padding:0 1px 14px;border:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rain-bed:before{content:'';position:absolute;inset:auto 2px 6px;height:24%;background:#c17948;border-radius:35% 35% 15% 15%;border-bottom:7px solid #794938;box-shadow:inset 0 7px #eda964;z-index:-1}
+.rain-bed.under-cloud:before{outline:3px solid #fff8ac;outline-offset:-2px}
+.rain-bed:focus-visible{outline:3px dashed #1d376b;outline-offset:-4px}
+.rain-bed[data-kind=lake]:before,.rain-bed[data-kind=boat]:before{background:#2484ad;box-shadow:inset 0 7px #65d8ee;border-color:#1d537d}
+.rain-object{display:block;width:min(100%,92px);margin-bottom:6px;pointer-events:none}
+.rain-object svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 3px #253c5233)}
+.rain-wet{display:block;position:relative;width:80%;background:#fcf5dd;height:10px;border-radius:8px;overflow:hidden;pointer-events:none;box-shadow:0 1px #633d31}
+.rain-wet:after{content:'';position:absolute;left:33%;height:100%;top:0;border-left:2px solid #12304d}
+.rain-fill{display:block;width:var(--wet);height:100%;background:#168bd2}
+.rain-weather{position:absolute;height:calc(100% / var(--rows));width:min(28%,126px);transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;flex-direction:column;padding-top:8px;box-sizing:border-box;z-index:2}
+.rain-weather svg{width:100%;max-height:34%;filter:drop-shadow(0 4px #23649d24)}
+.rain-weather{left:50%}
+.rain-drops{opacity:0;position:relative;width:56%;height:40%;overflow:hidden;mask-image:linear-gradient(transparent,#000 10% 85%,transparent)}
+.raining .rain-drops{opacity:1}
+.rain-drop{position:absolute;top:24%;width:4px;height:14px;border-radius:6px;background:#1a75cc;box-shadow:1px 0 white}
+.rain-drop:nth-child(odd){top:60%}
+.rain-changes{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+.rain-sample .rain-meter{display:none}
+.rain-sample .rain-bed{cursor:default;opacity:1;height:138px}
+.rain-sample .rain-wet{height:6px}
+@media(prefers-reduced-motion:no-preference){
+ .rain-weather{transition:left .12s,top .12s}
+ .raining .rain-drop{animation:drizzle .47s linear infinite}
+ .rain-object svg{animation:sprout .35s ease-out;transform-origin:center bottom}
+ @keyframes drizzle{from{top:-20%}to{top:105%}}
+ @keyframes sprout{0%{transform:scale(.3)}70%{transform:scale(1.13) rotate(6deg)}}
+}
+
+.rain-game{max-width:820px;margin-inline:auto;padding:clamp(12px,4vw,28px);color:#173857;background:#fffcf4;border-radius:20px}
+.rain-game h1{margin:0 0 .5rem;color:inherit}
+.rain-hints{display:flex;flex-wrap:wrap;gap:.35rem 1.4rem;margin:0 0 1rem;padding-left:1.2rem}
+.rain-progress{font-weight:700;margin:1rem 0 .4rem}
+.rain-result:empty,.rain-edit-result:empty,.rain-storage-result:empty{display:none}
+.rain-actions,.rain-edit{display:flex;flex-wrap:wrap;gap:.6rem}
+.rain-game .rain-actions button,.rain-edit button,.rain-edit input{min-height:44px;padding:0 .85rem;border:2px solid #264563;border-radius:10px;font:inherit;color:#173857;background:white}
+.rain-game .rain-actions button,.rain-edit button{cursor:pointer;font-weight:700}
+.rain-game .rain-actions button:hover,.rain-edit button:hover{background:#e6f3fb}
+.rain-edit{align-items:end;margin-top:1rem;padding-top:1rem;border-top:1px solid #a4bdca}
+.rain-edit[hidden],.rain-replay[hidden],.rain-forget[hidden]{display:none}
+.rain-edit label{display:grid;flex:1 1 230px;min-width:0;gap:.3rem;font-weight:700}
+.rain-edit input{min-width:0;font-weight:400}
+.rain-edit p{margin:0;flex-basis:100%}
+.rain-edit-result{font-weight:700}
