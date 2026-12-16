@@ -1249,7 +1249,7 @@ function creator(token: number) {
     const route = ideaRoute(text, session);
     if (route === 'unsupported-car-race') { showUnsupportedCarRace(); return; }
     const boundedFamily = session?.versions?.includes(6) && route !== 'cafe' &&
-      modes?.mode !== 'ai' ? provenIdeaFamily(text) : undefined;
+      modes?.mode !== 'rules' ? provenIdeaFamily(text) : undefined;
     if (boundedFamily === 'lights') { void createProvenLights(text); return; }
     if (boundedFamily === 'island-mail' && session?.journeys) { void createSpace(text,true); return; }
     if (route !== 'catalogue') {
