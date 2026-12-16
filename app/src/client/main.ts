@@ -1,3 +1,5 @@
+import { spatialMismatch, type SpatialMismatch } from '../shared/spatial-intent.ts';
+import { spaceSchema } from '../shared/space.ts';
 import { knownAction, type KnownAction } from '../shared/mechanics/known-action.ts';
 import { unconfirmedTrialFeature } from './v6/fallback-explanation.ts';
 import {missingPromise,walkRequest} from './v6/request.ts';
@@ -870,6 +872,8 @@ function creator(token: number) {
   }
   // Never send a rejected/moderated request or an exact authored card to a second generator.
   async function tryAiWorld(text: string, run: AbortController, showLocal: (reason?: TrialReason) => void | Promise<void>, primary = false) {
+    const spatial = spatialMismatch(text);
+    if (spatial) { showSpatialMismatch(spatial); return; }
     if (!session?.aiWorld || starterCardFromText(text)) { await showLocal(); return; }
     clearTimeout(waiting);
     idea.report.dataset.aiWorld = 'waiting';
@@ -924,6 +928,26 @@ function creator(token: number) {
       loading.abort();
       if (accepts(run) && idea.report.dataset.aiWorld === 'waiting') delete idea.report.dataset.aiWorld;
     }
+  }
+
+  function showSpatialMismatch(reason: SpatialMismatch, draft?: PlayableDraft, run?: AbortController) {
+    clearTimeout(waiting);
+    recovery.hidden = true;
+    delete idea.report.dataset.aiWorld;
+    showChoices();
+    idea.report.textContent = (reason === 'flight-delivery'
+      ? 'Не получилось собрать игру, в которой можно летать и доставлять.'
+      : 'Не получилось собрать игру в 3D.') + ' Твоя идея осталась в поле.';
+    presetTitle.textContent = 'Готовая игра другого типа';
+    if (draft && run) {
+      const path = isV6(draft) ? v6Path(draft) : draftPath(draft.id);
+      const title = isV6(draft) ? draft.game.presentation.title : draft.game.title;
+      list.replaceChildren(savedOption(link('Открыть пробную игру: ' + title, path, 'button primary'), run, true));
+    } else {
+      list.replaceChildren(button('Открыть готовую 2D-игру «Капля ищет цветок»', 'quiet', () =>
+        void generate({ kind: 'preset', preset: 'flower' }), 'play'));
+    }
+    presetTitle.focus();
   }
 
   function showLocalDraft(draft: PlayableDraft, text: string, run: AbortController) {
@@ -1007,6 +1031,8 @@ function creator(token: number) {
       const canUseAi = !!session?.aiWorld && (source.kind === 'invent' || source.kind === 'mix');
       const result = await api<Generation>('/generate', { body: source, signal: canUseAi ? generationSignal(run) : run.signal });
       if (!accepts(run)) return;
+      const spatial = 'text' in source && source.text && spatialMismatch(source.text);
+      if (spatial && 'game' in result) return showSpatialMismatch(spatial, result, run);
       modes?.accept(result);
       const covered = canUseAi && localCoverage(result) === 'covered';
       const menu = source.kind === 'invent' && !covered &&
@@ -1112,8 +1138,13 @@ function creator(token: number) {
     const run=startGeneration(kid?'Собираем мир по твоей идее…':'Собираем рельеф и проверяем задания…');
     editor.classList.add('sp-loading');
     try {
-      const result = await api<{id:string}|ClarificationReply>('/spaces',{body:{text},signal:generationSignal(run)});
+      const result = await api<{id:string;world?:unknown}|ClarificationReply>('/spaces',{body:{text},signal:generationSignal(run)});
       if (!accepts(run)) return;
+      if (spatialMismatch(text) && !('clarify' in result)) {
+        const world = spaceSchema.safeParse(result.world);
+        const mismatch = spatialMismatch(text, world.success ? world.data : undefined);
+        if (mismatch) { showSpatialMismatch(mismatch); return; }
+      }
       if ('clarify' in result) return await tryAiWorld(text, run, () =>
         showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result));
       if(kid)idea.report.textContent="Мир собран. Открываем игру…";
@@ -1257,11 +1288,19 @@ function creator(token: number) {
     if (generating || closeOffline || questHost.querySelector('[aria-busy="true"]')) return;
     const text = idea.read();
     if (!text) return;
-    const action = session?.versions?.includes(6) ? knownAction(text) : undefined;
+    const spatial = spatialMismatch(text);
+    // Only the spatial route can honour these requirements; it also checks the
+    // returned renderer contract before opening. Do not mix in 2D activities.
+    if (spatial && enabled && session?.journeys && !activityForIdea(text) && wantsSpace(text)) {
+      void createSpace(text);
+      return;
+    }
+    const action = !spatial && session?.versions?.includes(6) ? knownAction(text) : undefined;
     if (action) { void openKnownAction(text, action); return; }
     // Typed and dictated ideas go through one game. Only the picker creates a quest.
     const route = ideaRoute(text, session);
     if (route === 'unsupported-car-race') { showUnsupportedCarRace(); return; }
+    if (spatial && route !== 'catalogue') { showSpatialMismatch(spatial); return; }
     if (route !== 'catalogue') {
       if (text.length < 2) { idea.report.textContent = 'Напиши или скажи пару слов.'; return; }
       void singleGame(text, route);
@@ -1293,6 +1332,7 @@ function creator(token: number) {
           const showLocal = () => showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result);
           return needsAi(text, result, true) ? tryAiWorld(text, run, showLocal) : showLocal();
         }
+        if (spatial) return showSpatialMismatch(spatial, result, run);
         if (needsAi(text, result, legacyDraftNeedsAi(text, result)))
           return tryAiWorld(text, run, () => showLocalDraft(result, text, run));
         if (localCoverage(result) === 'unverified' || (isV6(result) && result.generated?.source === 'draft') ||
@@ -1345,6 +1385,7 @@ function creator(token: number) {
       });
       return;
     }
+    if (spatial) { showSpatialMismatch(spatial); return; }
     if(deliveryTheme&&session?.versions?.includes(5)){
       showChoices();
       idea.report.textContent='Нашлась пробная карта с драконом. Путь и правила сохранятся в этом браузере.';

@@ -1,3 +1,4 @@
+import { spatialMismatch } from '../../shared/spatial-intent.ts';
 import { faithfulGame, requestIdea } from '../../shared/fidelity.ts';
 import { componentsOf } from '../../shared/mechanics/compose.ts';
 import { parseV6 } from '../../shared/v6/index.ts';
@@ -7,10 +8,11 @@ import { starterCardFromText } from '../../shared/v6/starter-card-list.ts';
 export type LocalCoverage = 'covered' | 'unverified';
 const words = (value:string) => value.normalize('NFC').trim().toLowerCase().replace(/ё/gu,'е')
   .replace(/\s+/gu,' ').replace(/[.!?]+$/u,'');
-const mechanismMarker = /(?:^|[^а-я\d])(?:только|лишь|когда|тогда|если|после|пока|прежде|сначала|сперва|затем|потом|через|сами?|сама|само|автоматически|касани[а-я]*|нажати[а-я]*|нельзя|не|ни|один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|обоих|оба|всех|все|[0-9]+)(?![а-я\d])/u;
+const mechanismMarker = /(?:^|[^а-я\d])(?:только|лишь|когда|тогда|если|после|пока|прежде|сначала|сперва|затем|потом|через|сами?|сама|само|автоматически|касани[а-я]*|нажати[а-я]*|нельзя|не|ни|один|одна|одно|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|обоих|оба|всех|все|[0-9]+)(?![а-я\d])/u;
 
 // The old generators may still make an enjoyable game while omitting a rule.
 export function legacyLocalAiCoverage(text:string, draft:object):LocalCoverage|undefined {
+  if (spatialMismatch(text)) return 'unverified';
   const shape=draft as {game?:{because?:{part:string}[];missing?:string[]};};
   if (shape.game?.because?.some(b=>b.part==='missing'||b.part==='unsupported') ||
       shape.game?.missing?.length || mechanismMarker.test(words(text)) ||
@@ -19,6 +21,7 @@ export function legacyLocalAiCoverage(text:string, draft:object):LocalCoverage|u
 }
 
 export function localAiCoverage(text:string, draft:object):LocalCoverage {
+  if (spatialMismatch(text)) return 'unverified';
   const shape=draft as {game?:unknown; generated?: {source?:string};};
   const game=parseV6(shape.game);
   if (!game) return 'unverified';
