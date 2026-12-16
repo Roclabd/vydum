@@ -1,25 +1,30 @@
-/** Two existing turn families. The selected engine plan must still prove the same action. */
+import { puzzlePlan, requestIdea, type RequestIdea } from '../fidelity.ts';
+
+/** These local games already have a checked interpreter and winning replay. */
 export type KnownAction = 'turn-light' | 'turn-post';
 
-const lightWord = /^(?:ламп|свет(?!офор)|огон|огнь|огонь|огоньк|фонар)\p{L}*$/u;
-const lampAction = /^(?:включ|заж|переключ)\p{L}*$/u;
-const moveIsland = /^(?:движ|плыв|плав|дрейф|перемещ)\p{L}*$/u;
-const sendMail = /^(?:достав|развоз|развез|разнош|разнос|разнес|перевоз|отвез|отнести)\p{L}*$/u;
-const mailWord = /^(?:письм|конверт)\p{L}*$/u;
-const common = /^(?:я|мне|мы|в|во|к|на|по|с|со|у|из|между|и|хочу|сделай|сделать|игру|игра|нужно|надо|пусть|все|всех)$/u;
-const lightScenery = /^(?:кноп|окн|разн|нажима|нажат|нажм)\p{L}*$/u;
-const mailScenery = /^(?:остров|причал|перелета|лететь)\p{L}*$/u;
+const lightEffect = /^(?:включ|заж|переключ|горе|горит|горят|загор|нажа|нажим)\p{L}*$/u;
+const mailEffect = /^(?:двига|движ|плыв|плав|дрейф|перемещ|достав|развоз|развез|разнош|разнос|разнес|перевоз|отвез|отнести|вез|полет|лет|жду|ждет|причал)\p{L}*$/u;
+const constraint = /(?:^|[^\p{L}])(?:не|нельзя|без|никогда|кроме|только|лишь|сначала|сперва|затем|потом|после|через|секунд\p{L}*|минут\p{L}*|часов|таймер\p{L}*|один|одна|одно|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять)(?!\p{L})/u;
+const negativeAction = /(?:^|[^\p{L}])(?:выключ|гаси|погаси|закры|откры|собира|собер|лома|слом|стреля|прыга|добав|убир|убер|ускор|замедл)\p{L}*/u;
 
-export function knownAction(text: string): KnownAction | undefined {
-  // Mentioning a mechanic in a quote, or adding a number/negation, is not permission
-  // to erase that part of the idea by substituting our existing puzzle.
-  const normalized = text.normalize('NFKC').toLowerCase().replace(/ё/gu, 'е');
-  if (/[«»"'“”„\p{N}]/u.test(normalized)) return;
-  const words: string[] = normalized.match(/\p{L}+/gu) ?? [];
-  if (words.includes('все') && words.some(w => /^переключ/u.test(w)) &&
-    words.some(w => /^(?:заж|включ)/u.test(w)) && words.some(w => lightWord.test(w)) &&
-    words.every(w => common.test(w) || lightWord.test(w) || lampAction.test(w) || lightScenery.test(w))) return 'turn-light';
-  if (words.some(w => sendMail.test(w)) && words.some(w => mailWord.test(w)) &&
-    words.some((w, i) => /^остров/u.test(w) && (moveIsland.test(words[i-1] ?? '') || moveIsland.test(words[i+1] ?? ''))) &&
-    words.every(w => common.test(w) || sendMail.test(w) || mailWord.test(w) || moveIsland.test(w) || mailScenery.test(w))) return 'turn-post';
+export function knownAction(text: string, wish?: RequestIdea): KnownAction | undefined {
+  const spoken = text.normalize('NFKC').toLowerCase().replace(/ё/gu, 'е');
+  // Quoted examples, extra quantities/timers/order and disallowed actions are
+  // not covered by these fixed games, even if the topic itself is familiar.
+  if (/[«»"'“”„\p{N}]/u.test(spoken) || constraint.test(spoken) || negativeAction.test(spoken)) return;
+  const req = wish ?? requestIdea(text);
+  if (req.coverage.condition || req.idea.forbidden.length || req.idea.unsupported.length) return;
+  const plan = puzzlePlan(req);
+  if (plan.length !== 1) return;
+  const [p] = plan;
+  if (p.id === 'turn-light' &&
+    /(?:^|[^\p{L}])(?:все|всех|кажд\p{L}*)(?!\p{L})/u.test(spoken) &&
+    /переключ|меня\p{L}* (?:свет|состояни)/u.test(spoken) && /включ|заж|гор(?:ит|ят|ел)|загор/u.test(spoken) &&
+    req.coverage.unknown.every(w => lightEffect.test(w))) return p.id;
+  if (p.id === 'turn-post' && /(?:письм|писем|конверт|почт)/u.test(spoken) &&
+    /(?:^|[^\p{L}])(?:двига|движ|подвиж|плыв|плав|дрейф|перемещ)\p{L}*/u.test(spoken) &&
+    !/(?:неподвиж|недвиж|статич|стоят на месте)/u.test(spoken) &&
+    /достав|разво[зж]|развез|разно[сш]|разнес|перевоз|отвез|отнести|вез/u.test(spoken) &&
+    req.coverage.unknown.every(w => mailEffect.test(w))) return p.id;
 }

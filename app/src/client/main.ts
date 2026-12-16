@@ -500,12 +500,12 @@ function creator(token: number) {
       } catch { /* Optional. */ }
     };
   }
-  function savedOption(anchor: HTMLAnchorElement, run: AbortController) {
+  function savedOption(anchor: HTMLAnchorElement, run: AbortController, keepIdea = false) {
     anchor.onclick = event => {
       if (!current(token) || run.signal.aborted || generating || event.button || event.altKey ||
         event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      navigate(anchor.pathname + anchor.search, undefined, undefined, false, undefined, undefined, confirmOpen(run));
+      navigate(anchor.pathname + anchor.search, undefined, undefined, false, undefined, undefined, keepIdea ? undefined : confirmOpen(run));
     };
     return anchor;
   }
@@ -930,10 +930,17 @@ function creator(token: number) {
     const path = isV6(draft) ? v6Path(draft) : draftPath(draft.id);
     if (isV6(draft)) rememberIdea(draft, text);
     showChoices();
-    presetTitle.textContent = 'Что попробуем вместо этого?';
-    list.replaceChildren(node('p', 'Эта игра похожа. Твоё правило может не сработать.', 'input-note'),
-      savedOption(link('Открыть пробную игру', path, 'button primary'), run));
+    idea.report.textContent = 'Не удалось подтвердить, что игра выполняет твою идею. Твой текст остался в поле.';
+    presetTitle.textContent = 'Пробный вариант';
+    const title = isV6(draft) ? draft.game.presentation.title : draft.game.title;
+    list.replaceChildren(savedOption(link('Открыть пробную игру: ' + title, path, 'button primary'), run, true));
     presetTitle.focus();
+  }
+
+  function hasCatalogueProof(draft: PlayableDraft) {
+    return isV6(draft) && draft.generated?.source !== 'draft' &&
+      localCoverage(draft) === 'covered' && 'proofTicks' in draft &&
+      typeof draft.proofTicks === 'number' && draft.proofTicks > 0;
   }
 
   function showExamples(presetsToShow: readonly Preset[]) {
@@ -1063,6 +1070,10 @@ function creator(token: number) {
         }
         if ('clarify' in result) return showClarification(result);
         if (!canNavigate) return;
+        // A 201 proves a draft was saved, not that the requested action was built.
+        // Authored choices above are already explicit; only a typed request needs this gate.
+        const ordinary = source.kind === 'idea' || source.kind === 'mix' || source.kind === 'invent';
+        if (ordinary && !hasCatalogueProof(result)) return showLocalDraft(result, source.text, run);
         const opened = 'text' in source && source.text.trim() === idea.input.value.trim() ? confirmOpen(run) : undefined;
         if (kid) idea.report.textContent = 'Игра собрана. Открываем поле…';
         if (isV6(result)) {
@@ -1284,6 +1295,8 @@ function creator(token: number) {
         }
         if (needsAi(text, result, legacyDraftNeedsAi(text, result)))
           return tryAiWorld(text, run, () => showLocalDraft(result, text, run));
+        if (localCoverage(result) === 'unverified' || (isV6(result) && result.generated?.source === 'draft') ||
+            ('source' in result.game && result.game.source === 'fallback')) return showLocalDraft(result, text, run);
         if (!isV6(result)) {
           navigate(draftPath(result.id), result, undefined, true, undefined, undefined, confirmOpen(run));
           return;

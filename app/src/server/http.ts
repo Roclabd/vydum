@@ -992,7 +992,7 @@ export function createApp(options: SttOptions & {
         }
         // A selected AI mode must not silently land on an older generic
         // puzzle. Exact starter/auto-door/condition rules were handled above.
-        const typedAction = generationMode === 'draft' ? knownAction(text) : undefined;
+        const typedAction = generationMode === 'draft' ? knownAction(text, wish) : undefined;
         if (generationMode === 'draft' && !typedAction || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
         const stages = puzzlePlan(wish);
         // Known typed actions must resolve to this exact verified turn puzzle, never a 3×3 substitute.
@@ -1347,6 +1347,10 @@ export function createApp(options: SttOptions & {
       return json(res, 201, { intent, ...saved, report });
     }
     if (pathname === '/api/generate' && method === 'POST') {
+      const catalogueV6Coverage = <T extends object>(text: string, reply: T) => {
+        const verdict = localAiCoverage(text, reply);
+        return aiWorldAvailable || verdict === 'covered' ? {...reply,localCoverage:verdict} : reply;
+      };
       const request = await read(req, requestSchema);
       if (request.kind !== 'idea' && request.kind !== 'preset' && options.mix === false) {
         throw new HttpError(422, 'mix_disabled', 'Этот вид игр сейчас выключен.');
@@ -1398,7 +1402,7 @@ export function createApp(options: SttOptions & {
       }
       if (request.kind === 'invent' && v6On()) {
         const priorV6 = store.priorV6(user.id, key);
-        if (priorV6) return json(res, 200, withAiQuota(withLocalAiCoverage(request.text,background.attach(user.id,priorV6))));
+        if (priorV6) return json(res, 200, withAiQuota(catalogueV6Coverage(request.text,background.attach(user.id,priorV6))));
         const intent = studioIntent(request.text);
         const made = intent.outcome === 'exact' ? createV6(intent.mechanic, request.variant ?? 0) : undefined;
         const wish = requestIdea(request.text);
@@ -1421,7 +1425,7 @@ export function createApp(options: SttOptions & {
             return { stats, extra: made6 };
           }, res, request.generationMode);
           if (out.model) res.setHeader('X-Vydum-Model', out.model);
-          return json(res, out.status, withAiQuota(out.body));
+          return json(res, out.status, withAiQuota(catalogueV6Coverage(request.text,out.body)));
         }
         if (made) {
           const game = validateV6({ ...made, intent: { ...made.intent, forbidden: intent.forbidden } });
@@ -1430,16 +1434,16 @@ export function createApp(options: SttOptions & {
             const report = checkIsland(game);
             if (!report.ok) throw new HttpError(500, 'v6_unproven', 'Игра не прошла проверку.');
             made6.plan = planNote(game);
-            return json(res, 201, withLocalAiCoverage(request.text,{ ...store.saveV6(user.id, game, null, key), report }));
+            return json(res, 201, catalogueV6Coverage(request.text,{ ...store.saveV6(user.id, game, null, key), report }));
           }
           const proof = store.proveV6(game);
           stats.reuse=!!proof?.reused;
           if (!proof?.certificate) throw new HttpError(500, 'v6_unproven', 'Игра не прошла проверку.');
           made6.plan = planNote(game);
-          return json(res, 201, withLocalAiCoverage(request.text,{ ...store.saveV6(user.id, game, null, key), proofTicks: proof.certificate.ticks }));
+          return json(res, 201, catalogueV6Coverage(request.text,{ ...store.saveV6(user.id, game, null, key), proofTicks: proof.certificate.ticks }));
         }
         if (intent.outcome === 'clarify') {
-          return json(res, 200, withLocalAiCoverage(request.text,{ clarify: studioChoices(wish, intent.question, intent.options), forbidden: intent.forbidden }));
+          return json(res, 200, catalogueV6Coverage(request.text,{ clarify: studioChoices(wish, intent.question, intent.options), forbidden: intent.forbidden }));
         }
       }
       if (request.kind === 'invent') {

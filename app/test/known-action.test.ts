@@ -44,7 +44,16 @@ test('typed actions keep their independent winning state transitions', () => {
 
 test('paraphrases can qualify, but quotes, unsupported modifiers and other actions cannot', () => {
   assert.equal(knownAction('Хочу доставлять письма на дрейфующие острова'), 'turn-post');
-  assert.equal(knownAction('Зажги все фонари. Нажатие переключает свет.'), 'turn-light');
+  for (const [phrase,id] of [
+    ['Хочу зажечь все фонари. Нажатие переключает свет.', 'turn-light'],
+    ['Я нажимаю кнопки, они переключают свет в окнах. Цель: чтобы горели все лампы.', 'turn-light'],
+    ['Я хочу, чтобы при нажатии на кнопку переключались лампы. Нужно зажечь все.', 'turn-light'],
+    ['Доставка писем по островам, которые всё время движутся', 'turn-post'],
+    ['Я почтальон: разношу письма по островам, а острова постоянно плывут.', 'turn-post'],
+  ]) {
+    assert.equal(knownAction(phrase),id,phrase);
+    assert.deepEqual(puzzlePlan(requestIdea(phrase)).map(p=>p.id),[id]);
+  }
   for (const text of [
     '«Доставляю письма на движущиеся острова»',
     'Доставляю письма на неподвижные острова',
@@ -57,6 +66,7 @@ test('paraphrases can qualify, but quotes, unsupported modifiers and other actio
     'Фонари через секунду гаснут, переключи и зажги все',
     'Включи все лампы 4 на 4. Кнопки переключают свет.',
     'Включи все лампы, заодно собери две груши.',
+    'Хочу доставлять письма на движущиеся острова, а на финише открыть сундук',
     'Собери две груши и открой ворота',
     'Дракон развозит мороженое по островам',
   ]) assert.equal(knownAction(text), undefined, text);
