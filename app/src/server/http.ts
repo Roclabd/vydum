@@ -966,6 +966,19 @@ export function createApp(options: SttOptions & {
           }
         };
         if (strictRules) return tryGenerated();
+        const typedAction = generationMode === 'draft' ? knownAction(text) : undefined;
+        if (typedAction) {
+          // The same closed action contract drives the form and this route;
+          // the table is the same catalogue game the client validates at open.
+          const task = puzzles.get(typedAction);
+          const game = task && puzzleGame(task, seed ?? 1);
+          const proof = game && rendererFor(game) === 'turn' && store.proveV6(game);
+          if (!game || !proof || !proof.certificate) return ask();
+          const made = note(settings && { mode, path: 'economy', reason: 'Проверенное действие из библиотеки' }, { coverage });
+          made.stats.checked = 1;
+          made.extra.plan = planNote(game);
+          return reply(201, { ...store.saveV6(user.id, game, null, key), action: typedAction, proofTicks: proof.certificate.ticks });
+        }
         const starter = starterCardGame(text,seed ?? 1);
         const legacyCard = starter ? undefined : generatedCardFor(text);
         const card = starter ? {...starter,compiled:{game:starter.game}} : legacyCard;
@@ -995,25 +1008,9 @@ export function createApp(options: SttOptions & {
           made.extra.plan = planNote(game);
           return reply(201,{...store.saveV6(user.id,game,null,key),action:condition.id,proofTicks:proof.certificate.ticks});
         }
-        // A selected AI mode must not silently land on an older generic
-        // puzzle. Exact starter/auto-door/condition rules were handled above.
-        const typedAction = generationMode === 'draft' ? knownAction(text, wish) : undefined;
-        if (typedAction === 'turn-islandmail') {
-          // The closed delivery/finish interpretation above is the semantic check;
-          // the table is the same catalogue game the client validates at open.
-          const task = puzzles.get(typedAction);
-          const game = task && puzzleGame(task, seed ?? 1);
-          const proof = game && rendererFor(game) === 'turn' && store.proveV6(game);
-          if (!game || !proof || !proof.certificate) return ask();
-          const made = note(settings && { mode, path: 'economy', reason: 'Проверенная доставка писем' }, { coverage });
-          made.stats.checked = 1;
-          made.extra.plan = planNote(game);
-          return reply(201, { ...store.saveV6(user.id, game, null, key), action: typedAction, proofTicks: proof.certificate.ticks });
-        }
-        if (generationMode === 'draft' && !typedAction || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
+        // Explicit AI mode never substitutes an older generic puzzle.
+        if (generationMode === 'draft' || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
         const stages = puzzlePlan(wish);
-        // Known typed actions must resolve to this exact verified turn puzzle, never a 3×3 substitute.
-        if (typedAction && (stages.length !== 1 || stages[0].id !== typedAction)) return ask();
         const needsNewRule = generated && !wish.selected && !answeredTemplate(text) &&
           generatedConditionText(text) && (!stages.length || generatedIdeaHasPieces(text)) &&
           !(wish.spec?.rules.length && wish.coverage.full);
