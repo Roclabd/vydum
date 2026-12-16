@@ -1,3 +1,4 @@
+import { robotMailRefinement } from '../shared/robot-intent.ts';
 import { knownAction } from '../shared/mechanics/known-action.ts';
 import { asksCloudTrail, cloudDelay, createCloudTrail } from '../shared/cloud-trail.ts';
 import { starterCardGame } from '../shared/v6/starter-card-games.ts';
@@ -723,6 +724,10 @@ export function createApp(options: SttOptions & {
       const request = await read(req, spaceRequestSchema, 64 * 1024);
       if ('text' in request) { requireSafeText(request.text); requireInScope(request.text, 'spaces'); }
       const key = requireId(req.headers['idempotency-key']);
+      if ('text' in request && !request.baseId) {
+        const refine = robotMailRefinement(request.text);
+        if (refine) return json(res, 200, { refine });
+      }
       const fingerprint = createHash('sha256').update(JSON.stringify(request)).digest('hex');
       const prior = store.priorSpace(user.id, key);
       if (prior) {

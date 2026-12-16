@@ -1,3 +1,4 @@
+import { robotProgramCard } from '../shared/robot-intent.ts';
 import { button, node } from './ui.ts';
 
 // Вариант сохраняется в этой вкладке при переходе из формы в игру.
@@ -14,7 +15,7 @@ export function kidUiEnabled() {
 
 const starters = [
   { art: 'cafe', title: 'Кафе дракона', text: 'Я дракон, открыл кафе на летающих островах и развожу мороженое. Если съем порцию, смогу заморозить воду.' },
-  { art: 'robot', title: 'Почтовый робот', text: 'Программирую почтового робота карточками, чтобы он доставил письмо' },
+  { art: 'robot', title: 'Почтовый робот', text: robotProgramCard },
   { art: 'flock', title: 'Стадо овечек', text: 'Хочу загнать овечек в загон' },
 ];
 

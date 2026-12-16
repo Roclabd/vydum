@@ -153,7 +153,7 @@ test('Space API: стратегия владельца, неизменяемые
   assert.deepEqual((await request('/spaces', { cookie: friend })).value.feed, []);
 
   for (const [theme,text] of Object.entries({
-    robot:'Почтовый робот идёт по следам со штампами', race:'Гонки на облаках', rail:'Управление железной дорогой', pets:'Магазин необычных питомцев',
+    robot:'Программирую шаги робота по следам со штампами', race:'Гонки на облаках', rail:'Управление железной дорогой', pets:'Магазин необычных питомцев',
     gravity:'Экспедиция в мир с изменяемой гравитацией', city:'Строительство города для великанов',
   })) {
     // Independent author per theme; the friend still exercises foreign access.

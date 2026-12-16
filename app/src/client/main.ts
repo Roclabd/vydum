@@ -1,3 +1,4 @@
+import { robotMailRefinement, robotProgramCard } from '../shared/robot-intent.ts';
 import { spatialMismatch, type SpatialMismatch } from '../shared/spatial-intent.ts';
 import { spaceSchema } from '../shared/space.ts';
 import { knownAction, type KnownAction } from '../shared/mechanics/known-action.ts';
@@ -636,7 +637,7 @@ function creator(token: number) {
     }
     const extra=node('div',undefined,'sp-activities');
     for(const [label,symbol,text] of [
-      ['Робот','🤖','Программирую почтового робота карточками, чтобы он доставил письмо'],
+      ['Робот','🤖',robotProgramCard],
       ['Гонки','🌤️','Гонки на облаках'],
       ['Питомцы','🐾','Магазин необычных питомцев'],
       ['Поезда','🚂','Управление железной дорогой'],
@@ -663,6 +664,7 @@ function creator(token: number) {
       const text = idea.read();
       if (!text) return;
       if (requestsCarRace(text)) { showUnsupportedCarRace(); return; }
+      if (showRobotMailRefinement(text)) return;
       // Keep the child's text out of URLs and browser history.
       if ((activityForIdea(text)||wantsSpace(text))) { void createSpace(text); return; }
       pendingWorld = text;
@@ -1133,13 +1135,23 @@ function creator(token: number) {
     }
   }
 
+  function showRobotMailRefinement(text: string) {
+    const refine = robotMailRefinement(text);
+    if (!refine) return false;
+    recovery.hidden = true;
+    delete idea.report.dataset.aiWorld;
+    showClarification({ refine });
+    return true;
+  }
+
   async function createSpace(text:string) {
-    if(generating)return;
+    if(generating || showRobotMailRefinement(text))return;
     const run=startGeneration(kid?'Собираем мир по твоей идее…':'Собираем рельеф и проверяем задания…');
     editor.classList.add('sp-loading');
     try {
-      const result = await api<{id:string;world?:unknown}|ClarificationReply>('/spaces',{body:{text},signal:generationSignal(run)});
+      const result = await api<{id:string;world?:unknown}|ClarificationReply|{refine:string}>('/spaces',{body:{text},signal:generationSignal(run)});
       if (!accepts(run)) return;
+      if ('refine' in result) return showClarification(result);
       if (spatialMismatch(text) && !('clarify' in result)) {
         const world = spaceSchema.safeParse(result.world);
         const mismatch = spatialMismatch(text, world.success ? world.data : undefined);
@@ -1287,11 +1299,20 @@ function creator(token: number) {
     event.preventDefault();
     if (generating || closeOffline || questHost.querySelector('[aria-busy="true"]')) return;
     const text = idea.read();
-    if (!text) return;
+    if (!text || showRobotMailRefinement(text)) return;
     const spatial = spatialMismatch(text);
+    const activity = activityForIdea(text);
+    // An explicit program or authored robot choice is locally playable even
+    // when the AI library is enabled. Keep the existing turn-puzzle routes.
+    const robotPuzzle = activity === 'robot' && session?.versions?.includes(6) &&
+      puzzleMatches(text).some(p => preferPuzzle(p.id, text));
+    if (!spatial && activity === 'robot' && !robotPuzzle && enabled && session?.journeys) {
+      void createSpace(text);
+      return;
+    }
     // Only the spatial route can honour these requirements; it also checks the
     // returned renderer contract before opening. Do not mix in 2D activities.
-    if (spatial && enabled && session?.journeys && !activityForIdea(text) && wantsSpace(text)) {
+    if (spatial && enabled && session?.journeys && !activity && wantsSpace(text)) {
       void createSpace(text);
       return;
     }
@@ -1313,7 +1334,7 @@ function creator(token: number) {
     const walkSpec=text&&session?.versions?.includes(6)?specFromWords(text):undefined;
     const iceBridge=walkSpec?.action==='build'&&walkSpec.rules.some(rule=>rule==='freeze'||rule==='melt-in-sun');
     const frozenDelivery=text && deliveryTheme==='cafe'&&/замороз|замораж|тает/i.test(text)&&/достав|разво[зж]|отво[зж]|курьер/i.test(text);
-    if (text && (!generationMode || generationMode === 'draft' && starterCardFromText(text)?.dimension === '3d') && enabled && session?.journeys && (activityForIdea(text)||wantsSpace(text)) && !frozenDelivery && !iceBridge && !scene) {
+    if (text && (!generationMode || generationMode === 'draft' && starterCardFromText(text)?.dimension === '3d') && enabled && session?.journeys && (activity||wantsSpace(text)) && !frozenDelivery && !iceBridge && !scene) {
       void createSpace(text);
       return;
     }

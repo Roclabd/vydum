@@ -1,3 +1,4 @@
+import { requestsRobotProgram } from './robot-intent.ts';
 import type { RobotLevel } from './robot.ts';
 import type { RaceLevel } from './race.ts';
 import type { CityLevel } from './city.ts';
@@ -16,7 +17,7 @@ export type Activity = {version:2; seed:number; hero:'builder'} & (
 
 export function activityForIdea(idea:string):Activity['theme']|undefined {
   const text=idea.toLowerCase().replaceAll('ё','е');
-  if (/робот/.test(text)&&/программ|почт|письм|команд|карточ|маршрут|отлад|алгоритм|цикл|следам|следы|штамп|печать|счетчик|счётчик/.test(text)) return 'robot';
+  if (requestsRobotProgram(idea)) return 'robot';
   if (/облак|облач/.test(text)&&/гонк|гоня|наперегон|соревнов|обгон/.test(text)) return 'race';
   if (/железн\p{L}* дорог|железнодорож|управля\p{L}* поезд|машинист|поезд\p{L}* (?:на |по )?рельс/u.test(text)) return 'rail';
   if (/город|поселок|строи/.test(text)&&/великан|гигант/.test(text)) return 'city';

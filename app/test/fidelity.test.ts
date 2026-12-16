@@ -112,7 +112,7 @@ for (const mode of ['economy', 'auto', 'creative'] as const) {
     assert.ok(componentsOf(drive.body.game).includes('drive'));
     const ice = await post('Складываю льдины дорожкой через речку, чтобы дойти до острова', 'generate');
     assert.ok(componentsOf(ice.body.game).includes('freeze'));
-    const robot = await post('Хочу быть роботом-почтальоном. Иду по следам и ставлю штамп на нужном шаге', 'spaces');
+    const robot = await post('Программирую шаги робота по следам. Ставлю штамп на нужном шаге', 'spaces');
     assert.equal(robot.body.world.theme, 'robot');
     assert.ok(robot.body.world.stamps && robot.body.world.tracks);
     const mail = await post('Хочу доставлять письма на движущиеся острова', 'spaces');
