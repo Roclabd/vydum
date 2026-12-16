@@ -131,6 +131,40 @@ function adjusted(task: Puzzle, level: Difficulty) {
     const { labels, next, states } = compile(shorter);
     return { ...task, ...shorter, labels, next, states, rules: () => turnRules(task.id, next) };
   }
+  if (task.id === 'turn-islandmail') {
+    // Coach a mistaken delivery without changing location, bag, or recipient flags.
+    const empty = 1, repeated = 2;
+    const hintFor = ([, bag, delivered]: readonly number[], to: number) =>
+      !to ? 0 : delivered & (1 << (to - 1)) ? repeated : !bag ? empty : 0;
+    const view = ([at, bag, delivered, hint]: readonly number[]) => task.view([at, bag, delivered]) +
+      (hint === empty ? '\nСумка пуста. Вернись на почту за письмом.' :
+        hint === repeated ? '\nНа этом острове письмо уже получили. Выбери остров без галочки.' : '');
+    const step: Task['step'] = ([at, bag, delivered], to) => {
+      const current = [at, bag, delivered];
+      const next = task.step(current, to), hint = hintFor(current, to);
+      return hint && typeof next !== 'string' ? [...next, hint] : next;
+    };
+    // Retain every existing index so a successful replay does not fake a
+    // difference merely by renumbering states. Append only visible hint states.
+    const states = [...task.states], labels = [...task.labels];
+    const hintStates = new Map<string, number>();
+    const continued: number[] = [];
+    const next = task.next.map((row, i) => row.map((target, to) => {
+      const state = task.states[i], arrived = task.states[target];
+      const hint = state === 'retry' ? 0 : hintFor(state, to);
+      if (!hint || !arrived || arrived === 'retry') return target;
+      const key = target + ':' + hint;
+      const existing = hintStates.get(key);
+      if (existing !== undefined) return existing;
+      const index = states.length;
+      const coached = [...arrived, hint];
+      hintStates.set(key, index);
+      states.push(coached); labels.push(view(coached)); continued.push(target);
+      return index;
+    }));
+    next.push(...continued.map(index => next[index]));
+    return { ...task, view, step, states, labels, next, rules: () => turnRules(task.id, next) };
+  }
   if (task.id !== 'turn-stars') return gentle(task);
   // Последовательность уже не сбрасывает звёзды. В Easy ранняя попытка
   // пройти открывает подсказку и счётчик, но не сокращает путь до ворот.
