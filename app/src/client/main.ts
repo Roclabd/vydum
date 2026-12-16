@@ -654,9 +654,16 @@ function creator(token: number) {
     }
     examples.append(shelf,node('h2','Управляй и строй · 2D'),extra);
     editor.append(examples);
+    const island = link(kid ? 'Готовый мир 3D: полёт над островом' : 'Полёт над островом',
+      '/lab?world=island', kid ? 'text-link' : 'button quiet');
+    if (kid) {
+      const note = node('p', 'Из текста или голоса обычно получается 2D-игра. ', 'input-note');
+      note.append(island);
+      idea.form.querySelector('.form-actions')!.after(note);
+    }
     presets.append(
       link('Придумай мир · 3D', '/lab?world=journey', 'button primary'),
-      link('Полёт над островом', '/lab?world=island', 'button quiet'),
+      ...(kid ? [] : [island]),
       link('Гонка у вулканов', '/lab?world=island&terrain=volcano', 'button quiet'),
       link('Сад облачка', '/lab?world=garden', 'button quiet'),
     );
@@ -680,7 +687,7 @@ function creator(token: number) {
     for (const child of [...editor.children, ...idea.form.querySelectorAll(':scope > button')]) {
       if (child !== idea.form) secondary.append(child);
     }
-    more.append(node('summary', 'Ещё'), secondary);
+    more.append(node('summary', 'Ещё игры и идеи'), secondary);
     secondary.append(ideaStarters(fillIdea), presets);
     options.hidden = true;
     editor.append(starters, options, more);
