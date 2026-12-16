@@ -5,6 +5,8 @@ const sectors = ['Слева', 'По центру', 'Справа'];
 const ink = [0, 1, 1, 2, 1];
 const jobs = ['Дом', 'Пекарня', 'Кузница'];
 const lights = (mask: number) => dots(mask, 3, '☀', '○');
+const islandMailStops = ['Почта', 'Берёзовый', 'Каменный', 'Маячный'];
+const allIslandMail = (1 << (islandMailStops.length - 1)) - 1;
 
 export const field = {
   window: task('M063', [/груз|ящик|письм|разгруз|посыл|достав/, /порт|пристан|склад|станци/, /по часам|по расписанию|окн[оау]|час[а-я]* приема/],
@@ -41,6 +43,19 @@ export const field = {
       if (!air && b === 0 && t >= 2) return [t + 1, 2, shells, 0];
       if (!air && b === 3) return [t + 1, 0, shells, 0];
       return 'retry';
+    }),
+  islandmail: task('M063', [/(?!)/], 'Письма по островам',
+    'Бери письмо на почте. Развези по письму на каждый остров.',
+    [...islandMailStops], [0, 0, 0],
+    ([at, bag, delivered]) => 'Ты здесь: ' + islandMailStops[at] +
+      '\nВ сумке: ' + (bag ? 'письмо' : 'пусто') + '\n' +
+      islandMailStops.slice(1).map((name, i) => (delivered & (1 << i) ? '✓ ' : '○ ') + name).join(' · '),
+    ([, bag, delivered], destination) => {
+      if (!destination) return [0, 1, delivered];
+      const address = 1 << (destination - 1);
+      if (!bag || delivered & address) return [destination, bag, delivered];
+      const next = delivered | address;
+      return next === allIslandMail ? 'win' : [destination, 0, next];
     }),
   post: task('M063 M110', [/почт|письм|конверт|посыл|достав/, /остров|платформ|причал/, /движ|плыв|езд|крут|дрейф/],
     'Почта между островами', 'Доставь три письма. Перелетай, когда причалы стоят друг под другом.',

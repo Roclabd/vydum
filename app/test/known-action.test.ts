@@ -4,6 +4,8 @@ import { knownAction } from '../src/shared/mechanics/known-action.ts';
 import { puzzlePlan, requestIdea } from '../src/shared/fidelity.ts';
 import { guide } from '../src/shared/mechanics/guidance.ts';
 import { WIN } from '../src/shared/mechanics/turns.ts';
+import { puzzleGame, puzzleStages, puzzles } from '../src/shared/mechanics/puzzles.ts';
+import { startState, tick } from '../src/shared/v6/sim.ts';
 
 const examples = [
   ['Включи все лампы. Кнопки переключают свет в разных окнах.', 'turn-light'],
@@ -56,7 +58,6 @@ test('paraphrases can qualify, but quotes, unsupported modifiers and other actio
   }
   for (const text of [
     '«Доставляю письма на движущиеся острова»',
-    'Доставляю письма на неподвижные острова',
     'Доставляю 3 письма на движущиеся острова',
     'Доставляю письма на движущиеся острова в 3D',
     'Доставляю письма на движущиеся острова и строю мост',
@@ -70,4 +71,55 @@ test('paraphrases can qualify, but quotes, unsupported modifiers and other actio
     'Собери две груши и открой ворота',
     'Дракон развозит мороженое по островам',
   ]) assert.equal(knownAction(text), undefined, text);
+});
+
+
+test('stationary island mail accepts whole-delivery victory, not a drift mechanic or another finish', () => {
+  for (const text of [
+    'Хочу развезти письма по островам и выиграть, когда все доставлены',
+    'Развожу письма по островам. Победа после последней доставки.',
+    'Хочу доставлять конверты на острова и победить, когда последнее письмо будет доставлено',
+    'Хочу разнести конверты между островами и победить, когда разнесены все конверты',
+    'Почтальон разносит письма по островам',
+    'Чтобы победить, разнеси все письма между островами.',
+    'Доставляю письма на неподвижные острова',
+  ]) assert.equal(knownAction(text), 'turn-islandmail', text);
+  assert.equal(knownAction('Хочу доставлять письма на движущиеся острова'), 'turn-post');
+  for (const text of [
+    'Развожу письма по островам и выиграю, когда доставлю часть писем',
+    'Развожу письма по островам и победа, когда собраны все звёзды',
+    'Хочу развезти письма по островам и выиграть, когда закроется дверь',
+    'Хочу развезти письма по островам и выиграть, когда все доставлены и мост построен',
+    'Доставлю письма на острова, но последнее оставлю себе',
+    'Развезу половину писем по островам',
+    'Развозить письма или посылки по островам',
+    'Я не хочу доставлять письма на острова',
+    'Я развожу письма по островам за 30 секунд',
+    'Хочу развозить письма по островам в 3D',
+    'Письма на островах, надо найти клад',
+  ]) assert.equal(knownAction(text), undefined, text);
+});
+
+test('static island delivery consumes one letter per unique recipient and replay wins at the last address', () => {
+  const task = puzzles.get('turn-islandmail')!;
+  const game = puzzleGame(task, 1);
+  assert.deepEqual(puzzleStages(game).map(p=>p.id),['turn-islandmail']);
+  assert.deepEqual(task.step(task.start, 1), [1, 0, 0], 'going empty cannot deliver');
+  const letter = task.step(task.start, 0);
+  assert.deepEqual(letter, [0, 1, 0], 'collecting a letter is not delivery');
+  assert.deepEqual(task.step([1, 1, 1], 1), [1, 1, 1], 'repeat keeps bag, no counters are farmed');
+  for (const route of [[1,2,3], [3,1,2], [2,3,1]]) {
+    let sim = startState(game);
+    function tap(cell: number) {
+      sim = tick(game, sim, { cell, down: true }).state;
+      sim = tick(game, sim, { cell, down: false }).state;
+      assert.equal(sim.error, null);
+    }
+    for (const [i,destination] of route.entries()) {
+      tap(0);
+      assert.equal(sim.won, false, 'picking up letters never wins');
+      tap(destination);
+      assert.equal(sim.won, i === route.length - 1, 'win only after the last legitimate delivery');
+    }
+  }
 });

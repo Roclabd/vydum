@@ -57,7 +57,7 @@ import { outOfScope, SCOPE_LABEL } from '../shared/scope.ts';
 import { diffPlans, planOf, summarizePlan } from '../shared/plan.ts';
 import { pickTemplate, templateById } from '../shared/templates.ts';
 import { alternatives, boardFits, faithfulGame, puzzlePlan, requestIdea, spaceFits, walkFits, type RequestIdea } from '../shared/fidelity.ts';
-import { experimentalScene, preferPuzzle, changePuzzle, puzzleGame, puzzleOf, puzzleChanges } from '../shared/mechanics/puzzles.ts';
+import { puzzles, experimentalScene, preferPuzzle, changePuzzle, puzzleGame, puzzleOf, puzzleChanges } from '../shared/mechanics/puzzles.ts';
 import { changeRule, replayRuleChange, ruleOptions, ruleState } from '../shared/v6/rule-edit.ts';
 import { planFor } from '../shared/mechanics/phrase.ts';
 import { answeredTemplate, buildTemplate, lawOf, TemplateError, type BuiltTemplate, type TemplateNote } from './templates.ts';
@@ -993,6 +993,18 @@ export function createApp(options: SttOptions & {
         // A selected AI mode must not silently land on an older generic
         // puzzle. Exact starter/auto-door/condition rules were handled above.
         const typedAction = generationMode === 'draft' ? knownAction(text, wish) : undefined;
+        if (typedAction === 'turn-islandmail') {
+          // The closed delivery/finish interpretation above is the semantic check;
+          // the table is the same catalogue game the client validates at open.
+          const task = puzzles.get(typedAction);
+          const game = task && puzzleGame(task, seed ?? 1);
+          const proof = game && rendererFor(game) === 'turn' && store.proveV6(game);
+          if (!game || !proof || !proof.certificate) return ask();
+          const made = note(settings && { mode, path: 'economy', reason: 'Проверенная доставка писем' }, { coverage });
+          made.stats.checked = 1;
+          made.extra.plan = planNote(game);
+          return reply(201, { ...store.saveV6(user.id, game, null, key), action: typedAction, proofTicks: proof.certificate.ticks });
+        }
         if (generationMode === 'draft' && !typedAction || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
         const stages = puzzlePlan(wish);
         // Known typed actions must resolve to this exact verified turn puzzle, never a 3×3 substitute.
