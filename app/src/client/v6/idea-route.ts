@@ -1,5 +1,7 @@
 import { starterCardFromText } from '../../shared/v6/starter-card-list.ts';
 import { ApiError } from '../api.ts';
+import { puzzleMatches } from '../../shared/mechanics/puzzles.ts';
+import { wantsSpace } from '../../shared/space-gen.ts';
 
 export const aiRequestMs = 9_300;
 export const ideaDeadlineMs = 11_800; // Leave 2.5 s for the template, then 200 ms to mount.
@@ -24,6 +26,19 @@ const cafes = new Set([
 // a car mentioned as an object, a character chasing something, or a negation.
 export function requestsCarRace(text: string) {
   return /^(?:(?:я )?хочу (?:играть в |поиграть в |участвовать в |устроить |сделать |создать )?|(?:сделай|создай|придумай)(?: мне)? |игра про )?(?:автогонки|гонк(?:и|у|ах) (?:с|на|для) (?:машин(?:ками|ках|ок|ах|ами|е)|автомобил(?:ях|ями|ей)))$/u.test(normalize(text));
+}
+
+// Narrow bridges to two existing, independently checked mechanics. They must
+// not consume extra conditions, counts, or multiple actions as mere decoration.
+export function provenIdeaFamily(text: string): 'lights' | 'island-mail' | undefined {
+  const idea=normalize(text);
+  if (!idea || /\d|(?:^| )не |(?:^| )(?:если|когда|только|сначала|потом|после|две|три|четыре|пять)(?: |$)/u.test(idea)) return;
+  if (/^(?:(?:я )?хочу )?(?:(?:включ|зажг|зажеч)[\p{L}]* все (?:ламп|фонар)[\p{L}]*[.!]?\s*кнопк[\p{L}]* переключа[\p{L}]* свет(?: в разных окнах)?)$/u.test(idea)) {
+    const matches=puzzleMatches(text);
+    if(matches.length===1 && matches[0].id==='turn-light') return 'lights';
+  }
+  if (/^(?:(?:я )?хочу )?(?:достав|развоз|отвоз)[\p{L}]* (?:письм|почт)[\p{L}]* (?:на|по) (?:движущ|дрейфующ|плывущ)[\p{L}]* остров[\p{L}]*$/u.test(idea) && wantsSpace(text))
+    return 'island-mail';
 }
 
 type Flags = { aiWorld?: boolean; aiWorldLibrary?: boolean; quests?: boolean; versions?: number[] };

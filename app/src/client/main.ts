@@ -19,7 +19,7 @@ import {hushVoice,nickIcon,say,voiceToggle} from './names.ts';
 import '@fontsource-variable/montserrat';
 import { api, ApiError } from './api.ts';
 import { mountOfflineGame } from './offline-game.ts';
-import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, requestsCarRace, withinDeadline } from './v6/idea-route.ts';
+import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, provenIdeaFamily, requestsCarRace, withinDeadline } from './v6/idea-route.ts';
 import { rendererFor } from '../shared/v6/board.ts';
 import { aiDraftPath, aiPublicPath, getAiWorld, requestAiWorld, type AiWorldDraft, type AiWorldListing } from './v6/ai-world-api.ts';
 import { generationModes, mountGeneration, rememberIdea, type GenerationAccount } from './v6/generation.ts';
@@ -1095,15 +1095,18 @@ function creator(token: number) {
     }
   }
 
-  async function createSpace(text:string) {
+  async function createSpace(text:string, keepFamily = false) {
     if(generating)return;
     const run=startGeneration(kid?'Собираем мир по твоей идее…':'Собираем рельеф и проверяем задания…');
     editor.classList.add('sp-loading');
     try {
       const result = await api<{id:string}|ClarificationReply>('/spaces',{body:{text},signal:generationSignal(run)});
       if (!accepts(run)) return;
-      if ('clarify' in result) return await tryAiWorld(text, run, () =>
-        showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result));
+      if ('clarify' in result) {
+        if (keepFamily) return showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result);
+        return await tryAiWorld(text, run, () =>
+          showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result));
+      }
       if(kid)idea.report.textContent="Мир собран. Открываем игру…";
       navigate('/lab?space='+result.id);
     }catch(error){
@@ -1115,6 +1118,30 @@ function creator(token: number) {
       if(current(token))stopGeneration(run);
     }
   }
+  function showUnverifiedIdea() {
+    showGenerationError(new ApiError(503, 'Игру по этой идее пока собрать не получилось.'));
+  }
+
+  async function createProvenLights(text:string) {
+    const run=startGeneration('Собираем головоломку со светом…',true);
+    try {
+      const result=await api<unknown>('/v6/compose',{body:{text},signal:generationSignal(run)});
+      if(!accepts(run))return;
+      if(isComposedDraft(result) && isV6(result) && 'action' in result &&
+        result.action==='turn-light' && rendererFor(result.game)==='turn'){
+        rememberIdea(result,text);
+        openGeneratedV6(result,confirmOpen(run));
+      } else {
+        showUnverifiedIdea();
+      }
+    } catch (error) {
+      if(accepts(run)) {
+        if(blocksTemplate(error)) return reportRejection(error);
+        showUnverifiedIdea();
+      }
+    } finally { if(current(token))stopGeneration(run); }
+  }
+
   function showUnsupportedCarRace() {
     recovery.hidden = true;
     delete idea.report.dataset.aiWorld;
@@ -1159,7 +1186,7 @@ function creator(token: number) {
       idea.report.textContent = cafe ? 'Открываем кафе…' : 'Открываем игру по шаблону…';
       const signal = generationSignal(run);
       const expired = () => signal.aborted || Date.now() >= expiresAt || performance.now() - startedAt >= aiUiDeadlineMs;
-      if (expired() || !navigator.onLine) return offlineTemplate(cafe);
+      if (expired() || !navigator.onLine) return cafe ? offlineTemplate(true) : showUnverifiedIdea();
       try {
         // draft is local-only. The proven café must use its original full recipe instead.
         const body = cafe ? cafeRequest(text) : { text, generationMode: 'draft' };
@@ -1170,17 +1197,23 @@ function creator(token: number) {
           return;
         }
         if (expired() || !isComposedDraft(result) || !isV6(result) ||
-            cafe && !demoCafe(result.game)) return offlineTemplate(cafe);
+            cafe && !demoCafe(result.game)) return cafe ? offlineTemplate(true) : showUnverifiedIdea();
+        // A draft computed as a substitute is a choice, not a match. Keep the
+        // typed idea on screen and let the child decide whether to open it.
+        if (!cafe && localCoverage(result) !== 'covered') {
+          showLocalDraft(result,text,run);
+          return;
+        }
         // Keep the idea until the renderer chunk, too, fits in this request's wall time.
         const renderer = rendererFor(result.game);
-        if (!renderer) return offlineTemplate(cafe);
+        if (!renderer) return cafe ? offlineTemplate(true) : showUnverifiedIdea();
         await withinDeadline(signal, () => Promise.all([
           import('./v6/walk.ts'),
           renderer === 'turn' ? import('./v6/puzzle.ts') : renderer === 'mail' ? import('./v6/mail.ts') :
             renderer === 'rain' ? import('./v6/index.ts') : renderer !== 'walk' ? import('./v6/board.ts') : undefined,
         ]));
         if (!accepts(run)) return;
-        if (expired()) return offlineTemplate(cafe);
+        if (expired()) return cafe ? offlineTemplate(true) : showUnverifiedIdea();
         if (!cafe) {
           const task = result.generated?.source === 'draft' ? result.generated.changed?.find(isProvenTrialTask) : undefined;
           saveTrialReceipt(result, { reason, replacement: localCoverage(result) === 'unverified',
@@ -1190,7 +1223,7 @@ function creator(token: number) {
       } catch (error) {
         if (!accepts(run)) return;
         if (blocksTemplate(error)) return reportRejection(error);
-        offlineTemplate(cafe);
+        if (cafe) offlineTemplate(true); else showUnverifiedIdea();
       }
     }
     try {
@@ -1215,6 +1248,10 @@ function creator(token: number) {
     // Typed and dictated ideas go through one game. Only the picker creates a quest.
     const route = ideaRoute(text, session);
     if (route === 'unsupported-car-race') { showUnsupportedCarRace(); return; }
+    const boundedFamily = session?.versions?.includes(6) && route !== 'cafe' &&
+      modes?.mode !== 'ai' ? provenIdeaFamily(text) : undefined;
+    if (boundedFamily === 'lights') { void createProvenLights(text); return; }
+    if (boundedFamily === 'island-mail' && session?.journeys) { void createSpace(text,true); return; }
     if (route !== 'catalogue') {
       if (text.length < 2) { idea.report.textContent = 'Напиши или скажи пару слов.'; return; }
       void singleGame(text, route);

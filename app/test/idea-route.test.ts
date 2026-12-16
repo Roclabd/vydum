@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../src/client/api.ts';
 import { getAiWorld, requestAiWorld } from '../src/client/v6/ai-world-api.ts';
-import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs, ideaRoute, withinDeadline } from '../src/client/v6/idea-route.ts';
+import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs, ideaRoute, provenIdeaFamily, withinDeadline } from '../src/client/v6/idea-route.ts';
 import { STARTER_CARDS } from '../src/shared/v6/starter-card-list.ts';
 
 const v3 = { versions: [6], aiWorld: true, quests: true };
@@ -107,4 +107,15 @@ test('one AI game requires explicit source and state; historic public items stil
   assert.equal((await requestAiWorld(idea)).source, 'ai');
   reply = {id: draft.id, kind: draft.kind, world: draft.world, author: 'Друг'};
   assert.equal((await getAiWorld('one', true)).source, undefined);
+});
+
+
+test('distinct known actions get a dedicated family without accepting extra rules', () => {
+  assert.equal(provenIdeaFamily('Включи все лампы. Кнопки переключают свет в разных окнах'), 'lights');
+  assert.equal(provenIdeaFamily('Доставляю письма на движущиеся острова'), 'island-mail');
+  assert.equal(provenIdeaFamily('Хочу доставлять почту по дрейфующим островам'), 'island-mail');
+  for(const text of ['Кот ищет лампу', 'Кот гонится за клубком', 'Доставляю письма на движущиеся острова за 5 секунд',
+    'Доставляю письма на движущиеся острова, а потом ловлю кота', 'Соберу три груши и открою ворота']) {
+    assert.equal(provenIdeaFamily(text),undefined,text);
+  }
 });
