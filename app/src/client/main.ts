@@ -1,4 +1,4 @@
-import { robotMailRefinement, robotProgramAlternative, robotProgramCard } from '../shared/robot-intent.ts';
+import { requestsRobotMailAi, robotMailRefinement, robotProgramAlternative, robotProgramCard } from '../shared/robot-intent.ts';
 import { spatialMismatch, type SpatialMismatch } from '../shared/spatial-intent.ts';
 import { spaceSchema } from '../shared/space.ts';
 import { knownAction, type KnownAction } from '../shared/mechanics/known-action.ts';
@@ -1307,9 +1307,11 @@ function creator(token: number) {
     event.preventDefault();
     if (generating || closeOffline || questHost.querySelector('[aria-busy="true"]')) return;
     const text = idea.read();
-    if (!text || showRobotMailRefinement(text)) return;
+    if (!text) return;
     const spatial = spatialMismatch(text);
-    const activity = activityForIdea(text);
+    const liveRobotMail = !!session?.aiWorld && !spatial && requestsRobotMailAi(text);
+    if (!liveRobotMail && showRobotMailRefinement(text)) return;
+    const activity = liveRobotMail ? undefined : activityForIdea(text);
     // An explicit program or authored robot choice is locally playable even
     // when the AI library is enabled. Keep the existing turn-puzzle routes.
     const robotPuzzle = activity === 'robot' && session?.versions?.includes(6) &&
@@ -1324,7 +1326,7 @@ function creator(token: number) {
       void createSpace(text);
       return;
     }
-    const action = !spatial && session?.versions?.includes(6) ? knownAction(text) : undefined;
+    const action = !spatial && !liveRobotMail && session?.versions?.includes(6) ? knownAction(text) : undefined;
     if (action) { void openKnownAction(text, action); return; }
     // Typed and dictated ideas go through one game. Only the picker creates a quest.
     const route = ideaRoute(text, session);

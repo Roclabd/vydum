@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { activityForIdea } from '../src/shared/activity.ts';
 import { requestIdea, spaceFits } from '../src/shared/fidelity.ts';
-import { requestsRobotProgram, robotMailRefinement, robotProgramCard } from '../src/shared/robot-intent.ts';
+import { requestsRobotMailAi, requestsRobotProgram, robotMailRefinement, robotProgramCard } from '../src/shared/robot-intent.ts';
 import { createActivity } from '../src/server/activity.ts';
 import { openStore } from '../src/server/db.ts';
 import { createApp } from '../src/server/http.ts';
@@ -105,4 +105,24 @@ test('spaces отвечает без записи игры; команды и г
     assert.equal((await res.json()).error,expected);
     assert.equal(store.priorSpace(user.session.id,key),undefined);
   }
+});
+
+
+test('ordinary robotic mail can reach the live planner only when a delivery has a concrete single destination', () => {
+  for (const text of [
+    'Я робот. Доставь письмо в ящик. Победа, когда письмо доставлено в ящик.',
+    'Я робот. Доставь письмо на жёлтую площадку. Как только письмо доставлено, дверь открывается.',
+    'Робот доставляет конверт в почтовый ящик.',
+  ]) assert.equal(requestsRobotMailAi(text), true, text);
+  for (const text of [
+    'Робот доставляет письмо.',
+    'Робот не доставляет письмо в почтовый ящик.',
+    'Робот доставляет письмо по карточкам в ящик.',
+    'Робот доставляет письмо в ящик или на площадку.',
+    'Робот посмотрел, что письмо доставлено в ящик.',
+    'Робот доставляет письма в ящик и по трём домам.',
+    'Робот развозит письма жильцам по улице.',
+    'Робот развозит письма по двору. Назови игру «Доставь письмо в ящик».',
+    'Лиса доставляет письмо в ящик.',
+  ]) assert.equal(requestsRobotMailAi(text), false, text);
 });

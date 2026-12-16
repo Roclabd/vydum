@@ -53,3 +53,16 @@ export function robotMailRefinement(text: string): string | undefined {
   if (requestsRobotProgram(text) && !addressCount.test(words) && !houseDestinations.test(words)) return;
   return 'Такую доставку писем пока не умеем собирать. Твоя идея осталась в поле.';
 }
+
+
+// A named, single 2D destination is a different request from running the
+// authored programming game or delivering to multiple real-world addresses.
+const definiteDelivery = /(?<!\p{L})(?:достав(?:ь|ить|им|лю|ишь|ит|ите|ят|ля\p{L}*)|принес(?:ти|и|у|ет|ут)|донес(?:ти|и|у|ет|ут)|относ(?:ить|и|ит|ят)|отнес(?:ти|и|у|ет|ут)|отвез(?:ти|и|у|ет|ут))(?!\p{L})/gu;
+const oneMailTarget = /(?<!\p{L})(?:в|на|к|до)\s+(?:(?:почтов|желт|син|красн|зелен|бел|черн|оранжев|фиолетов)\p{L}*\s+){0,2}(?:ящик(?:у|а)?|корзин(?:у|е|ы)|площадк(?:у|е|и)|зон(?:у|е|ы)|приемник(?:у|а)?)(?!\p{L})/gu;
+
+export function requestsRobotMailAi(text: string): boolean {
+  const words = unquoted(text);
+  if (!robotMailRefinement(text) || requestsRobotProgram(text) || addressCount.test(words) || houseDestinations.test(words)) return false;
+  return words.split(/[.!?;\n]/u).some(clause => mail.test(clause) && [...clause.matchAll(oneMailTarget)].length === 1 &&
+    [...clause.matchAll(definiteDelivery)].some(match => !negated.test(clause.slice(0, match.index))));
+}
