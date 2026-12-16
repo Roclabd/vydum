@@ -1,3 +1,4 @@
+import { knownAction } from '../shared/mechanics/known-action.ts';
 import { asksCloudTrail, cloudDelay, createCloudTrail } from '../shared/cloud-trail.ts';
 import { starterCardGame } from '../shared/v6/starter-card-games.ts';
 import { starterCardFromText } from '../shared/v6/starter-card-list.ts';
@@ -991,8 +992,11 @@ export function createApp(options: SttOptions & {
         }
         // A selected AI mode must not silently land on an older generic
         // puzzle. Exact starter/auto-door/condition rules were handled above.
-        if (generationMode === 'draft' || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
+        const typedAction = generationMode === 'draft' ? knownAction(text) : undefined;
+        if (generationMode === 'draft' && !typedAction || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
         const stages = puzzlePlan(wish);
+        // Known typed actions must resolve to this exact verified turn puzzle, never a 3×3 substitute.
+        if (typedAction && (stages.length !== 1 || stages[0].id !== typedAction)) return ask();
         const needsNewRule = generated && !wish.selected && !answeredTemplate(text) &&
           generatedConditionText(text) && (!stages.length || generatedIdeaHasPieces(text)) &&
           !(wish.spec?.rules.length && wish.coverage.full);
@@ -1018,6 +1022,7 @@ export function createApp(options: SttOptions & {
           made.extra.plan = planNote(game);
           return reply(201, { ...store.saveV6(user.id, game, null, key), action: puzzle.id, proofTicks: proof.certificate.ticks });
         }
+        if (typedAction) return ask();
         const answered = mode === 'creative' ? null : answeredTemplate(text);
         const board = options.mix === false || answered ? undefined : coveredBoard(wish, seed ?? 1);
         if (board) {

@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { HttpError } from '../errors.ts';
 import { isAiWorldGlyph } from '../../shared/ai-world/glyph.ts';
-import { safeText } from '../text-policy.ts';
+import { safeText, safeWorldTargets } from '../text-policy.ts';
 import type { AssertNewPublication } from '../publication-budget.ts';
 
 // Structural boundaries let the store run the same engine as the HTTP/client
@@ -13,7 +13,7 @@ type WorldShape = {
   title: string; goal: string; hero: { name: string; emoji: string };
   kinds: Record<string, { char?: string; name: string; emoji: string }>;
   ground: readonly string[]; things: readonly string[];
-  rules: readonly { say?: string }[];
+  rules: readonly { when: string; do: readonly string[]; say?: string }[];
 };
 type StateShape = { hero: number; obj: [string, number][]; vars: Record<string, number>; end: '' | 'win' | 'lose' };
 type CompiledShape<W, S> = { world: W; start: S; w: number; h: number };
@@ -110,7 +110,7 @@ function worldSafe(world: WorldShape) {
     ...world.rules.flatMap(r => r.say === undefined ? [] : [r.say]),
   ];
   return isAiWorldGlyph(world.hero.emoji) && kinds.every(kind => isAiWorldGlyph(kind.emoji)) && text.every(safeText) &&
-    safeText(text.filter(Boolean).join(' '));
+    safeText(text.filter(Boolean).join(' ')) && safeWorldTargets(world);
 }
 function credit(row: Pick<DraftRow, 'copy_original' | 'copy_author'>): CopyCredit | undefined {
   const { copy_original: originalAuthor, copy_author: copyAuthor } = row;
@@ -328,7 +328,18 @@ export function openAiWorldStore<C extends CompiledShape<WorldShape, StateShape>
   }
 
   function listDrafts(owner: string) {
-    return (q.drafts.all(owner) as DraftRow[]).map(row => snapshot(row));
+    const drafts: ReturnType<typeof snapshot>[] = [];
+    for (const row of q.drafts.all(owner) as DraftRow[]) {
+      try {
+        drafts.push(snapshot(row));
+      } catch (error) {
+        // Keep healthy drafts visible when a legacy snapshot no longer passes
+        // validation; opening that individual draft still fails closed.
+        if (error instanceof HttpError && error.status === 500 && error.code === invalidSnapshotCode) continue;
+        throw error;
+      }
+    }
+    return drafts;
   }
 
   function create(owner: string, world: W, key: string, receipt?: GenerationReceipt) {

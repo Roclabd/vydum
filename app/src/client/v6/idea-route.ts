@@ -20,8 +20,15 @@ const cafes = new Set([
   'Я дракон, открыл кафе на летающих островах и развожу мороженое. Если съем порцию, смогу заморозить воду.',
 ].map(normalize));
 
+// A car race is not a reskin of a collection task. Match the explicit genre, not
+// a car mentioned as an object, a character chasing something, or a negation.
+export function requestsCarRace(text: string) {
+  return /^(?:(?:я )?хочу (?:играть в |поиграть в |участвовать в |устроить |сделать |создать )?|(?:сделай|создай|придумай)(?: мне)? |игра про )?(?:автогонки|гонк(?:и|у|ах) (?:с|на|для) (?:машин(?:ками|ках|ок|ах|ами|е)|автомобил(?:ях|ями|ей)))$/u.test(normalize(text));
+}
+
 type Flags = { aiWorld?: boolean; aiWorldLibrary?: boolean; quests?: boolean; versions?: number[] };
 export function ideaRoute(text: string, flags: Flags = {}) {
+  if (requestsCarRace(text)) return 'unsupported-car-race';
   // Without any v3 capability, keep the old local route and its recovery controls.
   if (!flags.aiWorld && !flags.aiWorldLibrary && !flags.quests) return 'catalogue';
   if (cafes.has(normalize(text)) && flags.versions?.includes(6)) return 'cafe';

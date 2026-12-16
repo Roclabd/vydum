@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { openAiWorldStore } from '../src/server/ai-world/store.ts';
 import { openStore } from '../src/server/db.ts';
 import { createApp } from '../src/server/http.ts';
+import { inspectText } from '../src/server/text-policy.ts';
 import { compile, step } from '../src/shared/ai-world/engine.ts';
 
 const world = {
@@ -14,6 +15,16 @@ const world = {
   ground: ['....'], things: ['@..s'], main: 0,
   rules: [{ when: 'touch cheese', if: [], do: ['win'], say: 'Нашёл!' }],
 };
+
+test('ФТ-6: части тела не используются как предмет сбора в игре', () => {
+  for (const text of ['кот собирает попы', 'Собери все попки!', 'Лиса ловит попу', 'Робот должен собрать 5 ягодиц']) {
+    assert.equal(inspectText(text), 'content', text);
+  }
+  for (const text of ['кот собирает попкорн', 'Попугай собирает зёрна', 'Кот ловит попугая',
+    'У меня болит попа', 'Врач осматривает ягодицы', 'Попы пришли в храм', 'Я упал на попу', 'Кот собирает поп-арты']) {
+    assert.equal(inspectText(text), null, text);
+  }
+});
 
 test('ФТ-6: идея и правка проверяются до ИИ, а текст ответа до кэша и сохранения', async t => {
   const socket = createServer();
@@ -33,8 +44,8 @@ test('ФТ-6: идея и правка проверяются до ИИ, а те
     aiWorldProvider: { requestAiWorld: async () => {
       calls++;
       return {
-        title: world.title, goal: calls === 2 ? 'точка ру' : world.goal, hero: world.hero,
-        things: [{ id: 'cheese', name: 'сыр', emoji: '🧀', count: 1, body: 'item' }],
+        title: world.title, goal: calls === 2 ? 'точка ру' : calls === 3 ? 'Собери попы' : world.goal, hero: world.hero,
+        things: [{ id: 'cheese', name: calls === 4 ? 'попы' : 'сыр', emoji: '🧀', count: 1, body: 'item' }],
         zones: [], forms: [], main: 0,
         rules: [{ event: 'touch', thing: 'cheese', zone: '', if: [],
           then: [{ act: 'win', name: '', to: '', n: 0 }], say: calls === 1 ? 'Игра точка ру' : 'Нашёл!' }],
@@ -54,7 +65,7 @@ test('ФТ-6: идея и правка проверяются до ИИ, а те
     });
     return { status: response.status, data: await response.json() };
   }
-  for (const text of ['дe*ил', 'TeLegrаm', 'восемь 000 один 23 четыре пять 67', 't . m e / demo']) {
+  for (const text of ['дe*ил', 'TeLegrаm', 'восемь 000 один 23 четыре пять 67', 't . m e / demo', 'кот собирает попы']) {
     for (const edit of [false, true]) {
       const result = await post(text, edit);
       assert.equal(result.status, 422);
@@ -62,18 +73,19 @@ test('ФТ-6: идея и правка проверяются до ИИ, а те
     }
   }
   assert.equal(calls, 0);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 4; i++) {
     const result = await post('Кот ищет сыр');
     assert.equal(result.status, 422);
     assert.ok(!JSON.stringify(result.data).includes('Игра точка ру'));
+    assert.ok(!JSON.stringify(result.data).includes('Собери попы'));
   }
-  assert.equal(calls, 2);
-  // Первая реплика отклонена в схеме, второй контакт сложился из заголовка и цели.
-  assert.deepEqual(stages, ['schema', 'moderation']);
+  assert.equal(calls, 4);
+  // Текст проверяется в схеме и целиком; отдельное имя предмета проверяется с учётом его роли.
+  assert.deepEqual(stages, ['schema', 'moderation', 'schema', 'moderation']);
   assert.deepEqual(store.aiWorlds.listDrafts(session.id), [draft]);
   // Та же идея и та же механика с обычными текстами действительно проходят.
   assert.equal((await post('Кот ищет сыр')).status, 201);
-  assert.equal(calls, 3);
+  assert.equal(calls, 5);
 });
 
 test('ФТ-6: старый черновик с теперь недопустимым текстом не попадает в ленту', t => {
@@ -86,12 +98,17 @@ test('ФТ-6: старый черновик с теперь недопустим
   const draft = store.create('owner', world, 'draft');
   const setTitle = (title: string) => db.prepare('UPDATE ai_world_drafts SET world=? WHERE id=?')
     .run(JSON.stringify({ ...world, title }), draft.id);
-  for (const title of ['теле*грам', 'т . ме / тест', 'восемь 000 один 23 четыре пять 67']) {
+  for (const title of ['теле*грам', 'т . ме / тест', 'восемь 000 один 23 четыре пять 67', 'кот собирает попы']) {
     setTitle(title);
     assert.throws(() => store.publish('owner', draft.id, author), { code: 'ai_world_invalid_snapshot' });
     assert.deepEqual(store.listPublic(), []);
   }
-  setTitle(world.title);
+  const unsafeTarget = { ...world, title: 'Кот и попы', goal: 'Найди предмет',
+    kinds: { cheese: { ...world.kinds.cheese, name: 'попы' } } };
+  db.prepare('UPDATE ai_world_drafts SET world=? WHERE id=?').run(JSON.stringify(unsafeTarget), draft.id);
+  assert.throws(() => store.publish('owner', draft.id, author), { code: 'ai_world_invalid_snapshot' });
+  assert.deepEqual(store.listPublic(), []);
+  db.prepare('UPDATE ai_world_drafts SET world=? WHERE id=?').run(JSON.stringify(world), draft.id);
   assert.equal(store.publish('owner', draft.id, author).world.title, world.title);
   assert.equal(store.listPublic().length, 1);
 });

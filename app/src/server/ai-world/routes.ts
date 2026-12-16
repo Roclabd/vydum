@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z, type ZodType } from 'zod';
 import { HttpError } from '../errors.ts';
 import { requireSafeText, safeText } from '../moderation.ts';
+import { safeWorldTargets } from '../text-policy.ts';
 import type { AiWorld, CompiledWorld } from '../../shared/ai-world/engine.ts';
 import { AiWorldProviderError, createAiWorldProvider } from './provider.ts';
 import { aiWorldSystemPrompt, aiWorldEditSystemPrompt, aiWorldEditContext, aiWorldEditInstructions, buildAiWorld, editAiWorld, normalizeAiWorldProviderPlan, type AiWorldBuildResult } from './plan.ts';
@@ -117,7 +118,7 @@ function safeWorld(world: AiWorld) {
   const kinds = Object.values(world.kinds);
   const values = [world.title, world.goal, world.hero.name, ...kinds.map(k => k.name), ...world.rules.map(r => r.say ?? '')];
   return isAiWorldGlyph(world.hero.emoji) && kinds.every(k=>isAiWorldGlyph(k.emoji)) &&
-    values.every(value => !value || safeText(value)) && safeText(values.filter(Boolean).join(' '));
+    values.every(value => !value || safeText(value)) && safeText(values.filter(Boolean).join(' ')) && safeWorldTargets(world);
 }
 function errorForProvider(error: unknown): never {
   if (error instanceof AiWorldProviderError) {

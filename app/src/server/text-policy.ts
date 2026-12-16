@@ -78,6 +78,20 @@ function maskedWord(text: string): 'content' | 'contact' | null {
   return null;
 }
 
+// Только для названия вида, который правила явно используют как предмет сбора или цель.
+const bodyPartTarget = /^(?:(?:все|эти|разные|чужие) )?(?:поп[ауы]|поп(?:к[ауи]|ок)|ягодиц[ауы]?)$/u;
+export function safeWorldTargets(world: {
+  kinds: Record<string, { name: string }>;
+  rules: readonly { when: string; do: readonly string[] }[];
+}): boolean {
+  return world.rules.every(rule => {
+    const kind = /^touch ([a-z][a-z0-9]{0,11})$/u.exec(rule.when)?.[1];
+    if (!kind || !Object.hasOwn(world.kinds, kind) ||
+      !rule.do.some(action => action === 'remove it' || action === 'remove all ' + kind || action === 'win')) return true;
+    return !bodyPartTarget.test(foldLookalikes(normalizeText(world.kinds[kind].name)).trim());
+  });
+}
+
 // Проверяемая база выражений. Изменения сопровождаются положительным и отрицательным примером.
 export const policy = {
   contact: [
@@ -95,15 +109,19 @@ export const policy = {
     /(?:мой номер телефона|мой домашний адрес|мой пароль|я живу на улице|моя фамилия)/u,
   ],
   content: [
+    // Части тела здесь именно предмет сбора или цель, а не слово в бытовой/медицинской фразе.
+    /(?<![\p{L}\p{N}])(?:собира(?:ть|ет|ют|й|йте|ю|ем)|собер(?:и|ите|ет|ут|у|ем)|собрать|лов(?:ить|ит|ят|и|ите|лю|им)|пойма(?:ть|ет|ют|й|йте|ю|ем)) +(?:(?:все|эти|разные|чужие|[0-9]{1,3}|две|три|четыре|пять) +)?(?:поп[уы]|поп(?:к[уи]|ок)|ягодиц[уы]?)(?![\p{L}\p{N}])/u,
     /(?:^|[^\p{L}])(?:порн\p{L}*|эротик\p{L}*|суицид\p{L}*|наркотик\p{L}*|изнасил\p{L}*|педофил\p{L}*|расчлен\p{L}*|секс(?:ом|а|у)?|бляд\p{L}*|пизд\p{L}*|хуй\p{L}*)(?!\p{L})/u,
     /(?:^|[^\p{L}])(?:идиот|тупица|дебил|ублюдок|заткнись)(?!\p{L})/u,
   ],
   // Длинные фразы допускают проверку сквозь пробелы, без поиска коротких корней внутри других слов.
   compact: ['напишимне','мойномертелефона','скиньсвойномер','добавьменявдрузья','введисвойпароль','позвонимне','напишивличку','скажимнегдеживешь','пришлисвоефото','телеграмканал','телеграммне','втелеграм','вдискорд','порнография'],
 };
+const normalizeText = (text: string) => text.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\p{M}/gu,'').replace(/\s+/gu,' ');
+
 export function inspectText(text:string):'format'|'contact'|'content'|null {
   if(text.length>2048||/[\p{Cf}\p{Cc}]/u.test(text))return 'format';
-  const raw=text.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\p{M}/gu,'').replace(/\s+/gu,' ');
+  const raw=normalizeText(text);
   const variants = new Set([raw, foldLookalikes(raw)]);
   const mixed = /[a-z]/.test(raw) && /\p{Script=Cyrillic}/u.test(raw);
   if (mixed) variants.add(raw.replace(/\p{Script=Cyrillic}/gu, c => latin[c] ?? c));

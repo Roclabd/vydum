@@ -1,3 +1,4 @@
+import { knownAction, type KnownAction } from '../shared/mechanics/known-action.ts';
 import { unconfirmedTrialFeature } from './v6/fallback-explanation.ts';
 import {missingPromise,walkRequest} from './v6/request.ts';
 import { clarificationMenu, isSpaceChoice, type ClarificationReply } from './v6/clarification.ts';
@@ -19,7 +20,7 @@ import {hushVoice,nickIcon,say,voiceToggle} from './names.ts';
 import '@fontsource-variable/montserrat';
 import { api, ApiError } from './api.ts';
 import { mountOfflineGame } from './offline-game.ts';
-import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, withinDeadline } from './v6/idea-route.ts';
+import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, requestsCarRace, withinDeadline } from './v6/idea-route.ts';
 import { rendererFor } from '../shared/v6/board.ts';
 import { aiDraftPath, aiPublicPath, getAiWorld, requestAiWorld, type AiWorldDraft, type AiWorldListing } from './v6/ai-world-api.ts';
 import { generationModes, mountGeneration, rememberIdea, type GenerationAccount } from './v6/generation.ts';
@@ -659,6 +660,7 @@ function creator(token: number) {
     idea.form.append(button('Собрать мир по моей идее', 'quiet', () => {
       const text = idea.read();
       if (!text) return;
+      if (requestsCarRace(text)) { showUnsupportedCarRace(); return; }
       // Keep the child's text out of URLs and browser history.
       if ((activityForIdea(text)||wantsSpace(text))) { void createSpace(text); return; }
       pendingWorld = text;
@@ -1114,6 +1116,40 @@ function creator(token: number) {
       if(current(token))stopGeneration(run);
     }
   }
+  function showUnsupportedCarRace() {
+    recovery.hidden = true;
+    delete idea.report.dataset.aiWorld;
+    idea.report.textContent = 'Гонки на машинках пока не умеем собирать. Твоя идея осталась в поле.';
+    idea.report.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function openKnownAction(text: string, action: KnownAction) {
+    const run = startGeneration('Проверяем правила игры…', true);
+    const notProved = () => {
+      idea.report.textContent = 'Не удалось проверить эту игру. Твоя идея осталась в поле.';
+      idea.report.scrollIntoView({ block: 'nearest' });
+    };
+    try {
+      const result = await api<unknown>('/v6/compose', { body: { text, generationMode: 'draft' }, signal: generationSignal(run) });
+      if (!accepts(run)) return;
+      if (aiDeadline?.aborted || !isComposedDraft(result) || !isV6(result) ||
+        !('action' in result) || result.action !== action ||
+        !('proofTicks' in result) || typeof result.proofTicks !== 'number' || result.proofTicks <= 0 ||
+        rendererFor(result.game) !== 'turn' || puzzleStages(result.game).map(p => p.id).join(',') !== action) {
+        notProved();
+        return;
+      }
+      rememberIdea(result, text);
+      openGeneratedV6(result, confirmOpen(run));
+    } catch (error) {
+      if (!accepts(run)) return;
+      if (blocksTemplate(error)) return reportRejection(error);
+      notProved();
+    } finally {
+      if (current(token)) stopGeneration(run);
+    }
+  }
+
   function reportRejection(error: unknown) {
     if (error instanceof ApiError && error.status === 422) {
       idea.input.setAttribute('aria-invalid', 'true');
@@ -1148,6 +1184,12 @@ function creator(token: number) {
       if (!accepts(run)) return;
       clearTimeout(waiting);
       delete idea.report.dataset.aiWorld;
+      // A replacement is an explicit choice, not a speculative draft.
+      // Do not POST compose or open a sample until the player chooses it.
+      if (!cafe) {
+        showGenerationError(new ApiError(503, 'Игру по твоей идее собрать не получилось.'));
+        return;
+      }
       idea.report.textContent = cafe ? 'Открываем кафе…' : 'Открываем игру по шаблону…';
       const signal = generationSignal(run);
       const expired = () => signal.aborted || Date.now() >= expiresAt || performance.now() - startedAt >= aiUiDeadlineMs;
@@ -1204,8 +1246,11 @@ function creator(token: number) {
     if (generating || closeOffline || questHost.querySelector('[aria-busy="true"]')) return;
     const text = idea.read();
     if (!text) return;
+    const action = session?.versions?.includes(6) ? knownAction(text) : undefined;
+    if (action) { void openKnownAction(text, action); return; }
     // Typed and dictated ideas go through one game. Only the picker creates a quest.
     const route = ideaRoute(text, session);
+    if (route === 'unsupported-car-race') { showUnsupportedCarRace(); return; }
     if (route !== 'catalogue') {
       if (text.length < 2) { idea.report.textContent = 'Напиши или скажи пару слов.'; return; }
       void singleGame(text, route);
