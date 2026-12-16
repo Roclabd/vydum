@@ -19,7 +19,7 @@ import {hushVoice,nickIcon,say,voiceToggle} from './names.ts';
 import '@fontsource-variable/montserrat';
 import { api, ApiError } from './api.ts';
 import { mountOfflineGame } from './offline-game.ts';
-import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, withinDeadline } from './v6/idea-route.ts';
+import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, requestsCarRace, withinDeadline } from './v6/idea-route.ts';
 import { rendererFor } from '../shared/v6/board.ts';
 import { aiDraftPath, aiPublicPath, getAiWorld, requestAiWorld, type AiWorldDraft, type AiWorldListing } from './v6/ai-world-api.ts';
 import { generationModes, mountGeneration, rememberIdea, type GenerationAccount } from './v6/generation.ts';
@@ -659,6 +659,7 @@ function creator(token: number) {
     idea.form.append(button('Собрать мир по моей идее', 'quiet', () => {
       const text = idea.read();
       if (!text) return;
+      if (requestsCarRace(text)) { showUnsupportedCarRace(); return; }
       // Keep the child's text out of URLs and browser history.
       if ((activityForIdea(text)||wantsSpace(text))) { void createSpace(text); return; }
       pendingWorld = text;
@@ -1114,6 +1115,13 @@ function creator(token: number) {
       if(current(token))stopGeneration(run);
     }
   }
+  function showUnsupportedCarRace() {
+    recovery.hidden = true;
+    delete idea.report.dataset.aiWorld;
+    idea.report.textContent = 'Гонки на машинках пока не умеем собирать. Твоя идея осталась в поле.';
+    idea.report.scrollIntoView({ block: 'nearest' });
+  }
+
   function reportRejection(error: unknown) {
     if (error instanceof ApiError && error.status === 422) {
       idea.input.setAttribute('aria-invalid', 'true');
@@ -1206,6 +1214,7 @@ function creator(token: number) {
     if (!text) return;
     // Typed and dictated ideas go through one game. Only the picker creates a quest.
     const route = ideaRoute(text, session);
+    if (route === 'unsupported-car-race') { showUnsupportedCarRace(); return; }
     if (route !== 'catalogue') {
       if (text.length < 2) { idea.report.textContent = 'Напиши или скажи пару слов.'; return; }
       void singleGame(text, route);

@@ -21,6 +21,21 @@ test('a typed or dictated idea never becomes a picker quest, even if both capabi
   }
 });
 
+test('a requested car race is not sent to either generator or the local catalogue', () => {
+  for (const flags of [v3, {...v3, aiWorld: false}, {versions: [6]}, {}, undefined]) {
+    for (const text of ['хочу гонки с машинками', 'Хочу участвовать в гонках на машинах!',
+      'Сделай гонку на автомобилях', 'Автогонки']) {
+      assert.equal(ideaRoute(text, flags), 'unsupported-car-race', text);
+    }
+  }
+  for (const text of ['собери машинки', 'кот гонится за клубком', 'не хочу гонки с машинками',
+    'Гонки на облаках', 'Дракон обгоняет тень у вулканов', 'Собери три груши и открой ворота',
+    'Собери две груши и открой ворота']) {
+    assert.equal(ideaRoute(text, v3), 'single', text);
+    assert.equal(ideaRoute(text, {}), 'catalogue', text);
+  }
+});
+
 test('only exact café aliases keep the original recipe, without losing new rules', () => {
   for (const text of [
     'Дракон развозит мороженое по островам',
