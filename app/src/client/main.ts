@@ -1,4 +1,4 @@
-import { robotMailRefinement, robotProgramCard } from '../shared/robot-intent.ts';
+import { robotMailRefinement, robotProgramAlternative, robotProgramCard } from '../shared/robot-intent.ts';
 import { spatialMismatch, type SpatialMismatch } from '../shared/spatial-intent.ts';
 import { spaceSchema } from '../shared/space.ts';
 import { knownAction, type KnownAction } from '../shared/mechanics/known-action.ts';
@@ -1135,12 +1135,20 @@ function creator(token: number) {
     }
   }
 
+  function showRobotMailAlternative(refine: string) {
+    recovery.hidden = true;
+    delete idea.report.dataset.aiWorld;
+    showChoices();
+    idea.report.textContent = refine;
+    presetTitle.textContent = 'Готовая игра другого типа';
+    list.replaceChildren(button(robotProgramAlternative, 'quiet', () => void openAnswer('space:robot'), 'play'));
+    presetTitle.focus();
+  }
+
   function showRobotMailRefinement(text: string) {
     const refine = robotMailRefinement(text);
     if (!refine) return false;
-    recovery.hidden = true;
-    delete idea.report.dataset.aiWorld;
-    showClarification({ refine });
+    showRobotMailAlternative(refine);
     return true;
   }
 
@@ -1151,7 +1159,7 @@ function creator(token: number) {
     try {
       const result = await api<{id:string;world?:unknown}|ClarificationReply|{refine:string}>('/spaces',{body:{text},signal:generationSignal(run)});
       if (!accepts(run)) return;
-      if ('refine' in result) return showClarification(result);
+      if ('refine' in result) return showRobotMailAlternative(result.refine);
       if (spatialMismatch(text) && !('clarify' in result)) {
         const world = spaceSchema.safeParse(result.world);
         const mismatch = spatialMismatch(text, world.success ? world.data : undefined);

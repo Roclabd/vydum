@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { activityForIdea } from '../src/shared/activity.ts';
 import { requestIdea, spaceFits } from '../src/shared/fidelity.ts';
@@ -12,8 +13,9 @@ import { createApp } from '../src/server/http.ts';
 const ambiguous = 'Робот развозит письма жильцам по улице.';
 const complete = 'Робот разносит письма по трём разным адресам.';
 const program = 'Программирую шаги почтового робота.';
-const ask = /^По скольким разным адресам/;
-const unsupported = /^Пока нет проверенной игры/;
+const unsupported = /^Такую доставку писем пока не умеем собирать/;
+const documented = [...readFileSync(new URL('../docs/ROBOT-MECHANICS.md', import.meta.url), 'utf8')
+  .matchAll(/^## (M\d{3}) .*\n\n«([^»]+)» или «([^»]+)»/gm)].flatMap(([, , a, b]) => [a,b]);
 
 test('доставка и имя героя не включают конструктор команд', () => {
   for (const text of [
@@ -24,19 +26,23 @@ test('доставка и имя героя не включают констру
     'Робот доставляет конверты по домам. Назови игру «Программирую робота».',
   ]) {
     assert.equal(activityForIdea(text), undefined, text);
-    assert.match(robotMailRefinement(text) ?? '', ask, text);
+    assert.match(robotMailRefinement(text) ?? '', unsupported, text);
     assert.equal(spaceFits(requestIdea(text), createActivity('robot', 3, text)), false);
   }
-  for (const text of [complete, 'Робот доставляет письма в 3 дома.']) {
+  for (const text of [complete, 'Робот доставляет письма в 3 дома.', ambiguous + ' 4',
+    'Робот с печатью везёт письма жильцам.', 'Робот по карточкам развозит письма по трём домам.']) {
     assert.match(robotMailRefinement(text) ?? '', unsupported, text);
+    assert.equal(spaceFits(requestIdea(text), createActivity('robot', 3, text)), false);
   }
   assert.equal(robotMailRefinement('Кот разносит письма соседям.'), undefined);
   assert.equal(robotMailRefinement('Робот собирает звёзды и находит письмо.'), undefined);
 });
 
 test('программирование и явная карточка робота остаются доступны', () => {
-  for (const text of [program, robotProgramCard, 'Сыграть «Почтовый робот»',
-    'Составляю цепочку команд для робота.', 'Робот ходит по карточкам-командам.']) {
+  assert.equal(documented.length,12);
+  for (const text of [...documented, program, robotProgramCard, 'Сыграть «Почтовый робот»',
+    'Составляю цепочку команд для робота.', 'Робот ходит по карточкам-командам.',
+    'Хочу быть роботом-почтальоном. Иду по следам и ставлю штамп на нужном шаге']) {
     assert.equal(requestsRobotProgram(text), true, text);
     assert.equal(activityForIdea(text), 'robot', text);
     assert.equal(robotMailRefinement(text), undefined, text);
@@ -56,8 +62,12 @@ test('spaces отвечает без записи игры; команды и г
   t.after(async () => { await new Promise<void>(resolve => app.close(() => resolve())); store.close(); });
   const user = store.createSession('Ясный Дракон 2', 3600000);
   for (const [body, verify] of [
-    [{ text: ambiguous }, ask],
+    [{ text: ambiguous }, unsupported],
+    [{ text: ambiguous + ' 4' }, unsupported],
     [{ text: complete }, unsupported],
+    [{ text: 'Робот по карточкам развозит письма по трём домам.' }, unsupported],
+    ...documented.map(text => [{ text }, false] as const),
+    [{ text: 'Хочу быть роботом-почтальоном. Иду по следам и ставлю штамп на нужном шаге' }, false],
     [{ text: robotProgramCard }, false],
     [{ choiceId: 'space:robot' }, false],
   ] as const) {
@@ -72,6 +82,7 @@ test('spaces отвечает без записи игры; команды и г
       assert.equal(res.status, 200, JSON.stringify(data));
       assert.deepEqual(Object.keys(data), ['refine']);
       assert.match(data.refine, verify);
+      assert.doesNotMatch(data.refine, /добавь|скольким|число/u);
       assert.equal(store.priorSpace(user.session.id, key), undefined);
     } else {
       assert.equal(res.status, 201, JSON.stringify(data));
@@ -81,5 +92,17 @@ test('spaces отвечает без записи игры; команды и г
       assert.equal(data.world.levels.length, 3);
       assert.ok(store.priorSpace(user.session.id, key));
     }
+  }
+  for(const [body,expected] of [
+    [{text:ambiguous,choiceId:'space:robot'},'invalid_input'],
+    [{text:'Робот развозит письма и собирает попы'},'unsafe_text'],
+  ] as const) {
+    const key=randomUUID();
+    const res=await fetch(origin+'/api/spaces',{method:'POST',
+      headers:{origin,cookie:'vydum_local='+user.secret,'idempotency-key':key,'content-type':'application/json'},
+      body:JSON.stringify(body)});
+    assert.equal(res.status,422);
+    assert.equal((await res.json()).error,expected);
+    assert.equal(store.priorSpace(user.session.id,key),undefined);
   }
 });

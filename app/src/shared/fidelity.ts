@@ -1,6 +1,6 @@
 // Проверяем именно собранный план до записи черновика.
 import type { Activity } from './activity.ts';
-import { requestsRobotProgram } from './robot-intent.ts';
+import { requestsRobotProgram, robotMailRefinement } from './robot-intent.ts';
 import { coverIdea, ideaParts } from './coverage.ts';
 import { meaningsOfGame, sameMeaning } from './engines.ts';
 import { checkIdea, ideaFromText } from './idea.ts';
@@ -150,7 +150,7 @@ export function faithfulGame(req: RequestIdea, game: GameV6) {
 export function spaceFits(req: RequestIdea, world: Space | Activity) {
   const { said, idea, coverage } = req;
   if (world.version === 1 && world.cloudTrail) return asksCloudTrail(req.text);
-  if (world.version === 2 && world.theme === 'robot' && !requestsRobotProgram(req.text)) return false;
+  if (world.version === 2 && world.theme === 'robot' && (!requestsRobotProgram(req.text) || robotMailRefinement(req.text))) return false;
   const family = world.version === 2 ? world.theme : 'space';
   if (!idea.actions.some(a => a.id === 'family:' + family)) return false;
   if (/(?<![а-я])(?:чита|фотограф|танц|сочин|пишу|писать|рису|рисов|раскраш|ловить|прята|сортир|петь|спеть|рыбач|печь|пеку|печет)/.test(said)) return false;

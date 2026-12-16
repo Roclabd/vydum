@@ -1,6 +1,7 @@
 // A robot can be the hero of a game without the player programming it.
 // Keep this boundary identical at the form and the typed space endpoint.
 export const robotProgramCard = 'Программирую почтового робота карточками, чтобы он доставил письмо';
+export const robotProgramAlternative = 'Открыть готовую игру «Программируй почтового робота»';
 
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/ё/gu, 'е');
 const unquoted = (text: string) => normalize(text)
@@ -13,14 +14,24 @@ const walksToAddresses = /(?<!\p{L})(?:ходит|хожу|идет|иду|об�
 const coding = [
   /(?<!\p{L})(?:(?:за)?программир(?:овать|ую|уешь|ует|уем|уете|уют|уйте|уй|овани\p{L}*)|отлад(?:ить|ил|ка|ку|кой)|отлаж(?:ива\p{L}*|у))(?!\p{L})/gu,
   /(?<!\p{L})(?:состав\p{L}*|соб\p{L}*|выбира\p{L}*|выб\p{L}*|зада\p{L}*|ввод\p{L}*|введ\p{L}*|расстав\p{L}*|добав\p{L}*|да(?:й|ю|вать|ет)|управля\p{L}*)\s+(?:(?:робот\p{L}*|порядок|цепочк\p{L}*|последовательност\p{L}*|набор|карточк\p{L}*|сво\p{L}*|его|ему)\s+){0,4}(?:команд\p{L}*|алгоритм\p{L}*|программ\p{L}*)(?!\p{L})/gu,
-  /(?<!\p{L})(?:по|с помощью)\s+(?:карточк\p{L}*[-\s]+команд\p{L}*|(?:моим|заданным)\s+командам)(?!\p{L})/gu,
+  /(?<!\p{L})(?:по|с помощью)\s+(?:карточк(?:ам|ами|ек|и)(?:[-\s]+команд\p{L}*)?|(?:моим|заданным)\s+командам)(?!\p{L})(?!\s+(?:адрес|дом|получател|отправител)\p{L}*)/gu,
 ];
 const negated = /(?<!\p{L})(?:не|нельзя|без)\s+(?:(?:хочу|надо|нужно|нужна|буду|будет|нужны|надоело|давай|игра|для|робот\p{L}*)\s+){0,5}$/u;
+
+// These are shorthands for existing, playable catalogue controls. Requiring
+// the whole feature phrase prevents a decorative stamp, track or error elsewhere
+// in a delivery story from being mistaken for a request to program.
+const authoredFeature = /^(?:почтовый\s+)?робот(?:-почтальон)?(?:\s+(?:со штампами|с печатью|со счетчиком|с ошибкой|с циклом|идет по следам|ставит штамп(?:ы)?|повторяет команды)){1,3}$/u;
+const showTracks = /^(?:покажи|показать)\s+(?:почтовому\s+)?роботу\s+следы$/u;
+const trailAndStamp = /^(?:(?:хочу|буду)\s+(?:быть\s+)?(?:роботом-почтальоном|почтовым роботом)[.!?,]\s+)(?:иду|двигаюсь)\s+по следам\s+и\s+(?:ставлю|ставить)\s+штамп(?:ы)?(?:\s+на (?:нужном|каждом) шаге)?$/u;
+
 
 export function requestsRobotProgram(text: string): boolean {
   if (/^сыграть (?:в )?«почтовый робот»[.!?]?$/u.test(normalize(text).trim())) return true;
   const words = unquoted(text);
   if (!robot.test(words)) return false;
+  const brief = words.trim().replace(/[.!?…]+$/u, '').replace(/\s+/gu, ' ');
+  if (authoredFeature.test(brief) || showTracks.test(brief) || trailAndStamp.test(brief)) return true;
   return coding.some(pattern => [...words.matchAll(pattern)].some(match => {
     const before = words.slice(0, match.index);
     const after = words.slice(match.index + match[0].length);
@@ -32,10 +43,13 @@ export function requestsRobotProgram(text: string): boolean {
 // "three houses" already means distinct destinations without the adjective.
 const addressCount = /(?<![\p{L}\p{N}])(?:[1-9]\d*|один|одного|одну|одной|два|две|двух|двум|три|трех|трем|четыре|четырех|четырем|пят(?:ь|и)|шест(?:ь|и)|сем(?:ь|и)|восемь|восьми|девят(?:ь|и)|десят(?:ь|и)|\p{L}*надцат(?:ь|и)|двадцат(?:ь|и)|тридцат(?:ь|и)|сорок[а]?)\s+(?:(?:разн|отдельн|соседн|почтов|нов|уникальн|жил)\p{L}*\s+){0,2}(?:дом(?:а|ов|ам|ами|е|у|ом|ах)?|адрес\p{L}*|подъезд\p{L}*|ящик\p{L}*)(?!\p{L})/u;
 
+// Programming can deliver a letter in its own scenario, but cannot promise
+// independent routes to the specific real-world destinations in a new idea.
+const houseDestinations = /(?<!\p{L})(?:от дома к дому|по (?:разным )?(?:домам|адресам|квартирам|подъездам)|по нескольким (?:домам|адресам)|жильцам|соседям)(?!\p{L})/u;
+
 export function robotMailRefinement(text: string): string | undefined {
   const words = unquoted(text);
-  if (!robot.test(words) || !mail.test(words) || !(delivery.test(words) || walksToAddresses.test(words)) || requestsRobotProgram(text)) return;
-  return addressCount.test(words)
-    ? 'Пока нет проверенной игры с такой доставкой писем. Твоя идея осталась в поле.'
-    : 'По скольким разным адресам робот должен разнести письма? Добавь только число к своей идее.';
+  if (!robot.test(words) || !mail.test(words) || !(delivery.test(words) || walksToAddresses.test(words))) return;
+  if (requestsRobotProgram(text) && !addressCount.test(words) && !houseDestinations.test(words)) return;
+  return 'Такую доставку писем пока не умеем собирать. Твоя идея осталась в поле.';
 }
