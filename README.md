@@ -8,7 +8,13 @@
 
 Изображения: FLUX.
 
-<!-- Добавить только проверенные, обезличенные скриншоты и ссылку на видео этой сборки. -->
+## Демо и презентация
+
+[![Открыть ролик о Выдуме: 3D, правка и победа друга](docs/media/vydum-defense-trailer-poster.png)](docs/media/vydum-defense-trailer.mp4)
+
+[Ролик, 49 секунд · MP4](docs/media/vydum-defense-trailer.mp4) · [Презентация, 5 слайдов · PPTX](docs/media/vydum-defense.pptx)
+
+Кадры из приложения: [финиш в 3D](docs/screenshots/3d-finish.png), [правка правила](docs/screenshots/rule-before-after.png), [победа другого игрока](docs/screenshots/friend-wins.png). Ролик показывает локальный демонстрационный режим. Результаты отдельного прогона с живыми моделями и точный коммит указаны в [отчёте о проверках](docs/CHECKS.md).
 
 ## Быстрый старт
 
