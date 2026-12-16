@@ -24,6 +24,30 @@
   background: #193b80;
   border-radius: 1rem;
 }
+.turn-board.described { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.turn-picture + .turn-board.won { min-height: 4rem; font-family: inherit; }
+.turn-notice { margin: 0; padding: .6rem .8rem; border-radius: .8rem; background: var(--yellow); color: var(--ink); font-weight: 700; }
+.turn-picture { overflow: hidden; border-radius: 1rem; }
+.turn-picture svg { display: block; width: 100%; height: auto; }
+.pic-paint, .pic-puddle, .pic-rain { opacity: 0; }
+.pic-tile.on .pic-paint, .pic-puddle.on { opacity: 1; }
+.pic-bloom { transform: scale(.4); }
+.pic-bed.on .pic-bloom { transform: scale(1); }
+.pic-drop { fill: #fff; }
+.pic-drop.on { fill: #4db5ff; }
+.pic-lamp { fill: #ffd23f; }
+.lamp-off .pic-lamp { fill: #7b879c; }
+.pic-glow { opacity: .75; }
+.lamp-off .pic-glow, .pic-mirrors:not(.arrived) .pic-glow { opacity: 0; }
+.pic-mirror { cursor: pointer; }
+@media (prefers-reduced-motion:no-preference) {
+  .pic-hero, .pic-bloom, .pic-glass { transition: transform .28s ease; }
+  .pic-paint, .pic-puddle, .pic-glow { transition: opacity .25s ease; }
+  .raining .pic-rain { animation: pic-rain .7s ease-in; }
+  .refused { animation: pic-refuse .3s ease; }
+}
+@keyframes pic-rain { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(70px); } }
+@keyframes pic-refuse { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .turn-board.won { color: var(--ink); background: var(--yellow); }
 .turn-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .turn-actions button { flex: 1 1 6rem; }

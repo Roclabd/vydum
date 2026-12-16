@@ -8,13 +8,15 @@
 .moon h1{font-size:clamp(1.6rem,6vw,2.4rem)}
 .moon p{font-size:.92rem;font-weight:650;margin:6px auto}
 .diorama{position:relative;display:flex;align-items:center;justify-content:center;gap:2%;aspect-ratio:1.08;max-height:53dvh;margin:auto;background-color:#19265a;background-image:radial-gradient(#ffe49e 1px,transparent 1.6px),radial-gradient(#accaff 1px,transparent 1.5px),linear-gradient(#142050,#364889);background-position:0 0,13px 10px,0 0;background-size:71px 61px,43px 49px,100% 100%;color:white;overflow:hidden;border-radius:22px}
-.diorama canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.diorama > canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .world-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:10px 0}
 .floor{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:47%}
 .floor b{grid-column:span 3}
 .floor .button{padding:0;min-width:0}
 .floor .button:enabled,.button.step{background:#ffcf44;color:#202239;box-shadow:0 3px #ae6116}
 .floor .button.here{background:#b6fddd;opacity:1}
+.floor .button.here.has-hero-art{display:flex;justify-content:center;align-items:center;gap:2px;font-size:.78rem}
+.floor .here .hero-art-sprite{position:static;width:min(60%,27px);height:auto}
 .aqueduct{gap:16px;padding:4px 8px 14px;background:radial-gradient(#ffffff25 1px,transparent 1.5px) 0 0/19px 19px,linear-gradient(#1b346f,#355998);isolation:isolate}
 .aqueduct b{font-size:.77rem;display:grid;justify-items:center;min-width:60px;padding:3px}
 .aqueduct b svg{width:clamp(42px,8dvh,68px);filter:drop-shadow(0 3px #16296055)}

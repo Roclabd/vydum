@@ -1,4 +1,7 @@
+import { openGeneratedReceipts, type GeneratedOutput } from './generated-receipt.ts';
+import { generatedTemplateStore } from './generated-template-store.ts';
 import { openSavePublications } from './sync-publish.ts';
+import { publicationBudget } from './publication-budget.ts';
 import { HttpError } from './errors.ts';
 import { openSaveSync } from './sync.ts';
 import {keyOf} from './core-policy.ts';
@@ -18,6 +21,13 @@ import { openHeroReview } from './hero-review.ts';
 import { validateWorld3, verifyWorld3, type World3 } from '../shared/v6/world3d-gen/index.ts';
 import { openSpaceStore } from './space-store.ts';
 import { openJourneyPublications } from './journey-publish.ts';
+import { canonicalNickname } from '../shared/nickname.ts';
+import { openAiWorldStore } from './ai-world/store.ts';
+import { openQuestStore } from './quest/store.ts';
+import { openQuestArtStore } from './quest-art/store.ts';
+import { openAiWorldBackgroundStore } from './ai-world/background.ts';
+import { openPaidAiWorldBudget } from './ai-world/paid-budget.ts';
+import { advance as advanceAiWorld, compile as compileAiWorld, step as stepAiWorld, type CompiledWorld } from '../shared/ai-world/engine.ts';
 
 export type Session = { id: string; nickname: string };
 type DraftOf<G> = { id: string; game: G; parentId: string | null; publicationId?: string | null };
@@ -90,12 +100,18 @@ function decode(text: string) {
 }
 
 /** Черновик v6 (за флагом VYDUM_V6): читается отдельно, в общие списки и старые маршруты не попадает. */
-export type V6Draft = { id: string; publicationId?: string; game: GameV6; parentId: string | null };
+export type V6CopyCredit = { originalAuthor: string; copyAuthor: string };
+export type V6Draft = { id: string; publicationId?: string; game: GameV6; parentId: string | null; generated?: GeneratedOutput; aiAttempts?: number; copyCredit?: V6CopyCredit };
 export type V6Listing = { id: string; version: 6; title: string; role: GameV6['intent']['role']; action: string; goal: GameV6['goal']['type']; dim: '2d' | '3d'; author: string; publishedAt: number };
-export type V6Published = PublishedOf<GameV6> & { allowCopy: boolean };
+export type V6Published = PublishedOf<GameV6> & { allowCopy: boolean; copyCredit?: V6CopyCredit };
 /** Тексты v6, которые увидит другой ребёнок: название и подсказки. */
 /** Все тексты игры v6, которые увидит ребёнок или читатель ленты: название, подсказки и имена объектов (в том числе пришедшие из плана модели). */
 export const safeV6 = (g: GameV6) => [g.presentation.title, ...(g.presentation.hints ?? []), ...Object.values(g.presentation.names ?? {})].every((t) => t === undefined || safeText(t));
+
+function checkedCopyCredit(original: unknown, author: unknown): V6CopyCredit | undefined {
+  const originalAuthor = canonicalNickname(original), copyAuthor = canonicalNickname(author);
+  if (originalAuthor && copyAuthor && safeText(originalAuthor) && safeText(copyAuthor)) return { originalAuthor, copyAuthor };
+}
 function asV6Draft(row: VersionRow | undefined): V6Draft | undefined {
   if (!row) return undefined;
   let game: GameV6 | undefined;
@@ -157,6 +173,34 @@ export function openStore(file: string) {
   // Bounded rotation of system-generated layouts. No free text or draft data.
   db.exec('CREATE TABLE IF NOT EXISTS route_library (profile TEXT NOT NULL, seed INTEGER NOT NULL, PRIMARY KEY(profile,seed)) STRICT');
   const v6Registry = openV6Registry(db);
+  const receipts = openGeneratedReceipts(db);
+  // Метаданные отдельны от GameV6 и доказательства. Не храним ссылку
+  // на чужой черновик, источник замысла или идентификатор профиля.
+  db.exec(`CREATE TABLE IF NOT EXISTS v6_copy_credits (
+    version_id TEXT PRIMARY KEY REFERENCES versions(id) ON DELETE CASCADE,
+    original_author TEXT NOT NULL, copy_author TEXT NOT NULL
+  ) STRICT`);
+  const readCopyCredit = db.prepare('SELECT original_author, copy_author FROM v6_copy_credits WHERE version_id = ?');
+  const readOwnCopyCredit = db.prepare(`SELECT c.original_author, c.copy_author
+    FROM v6_copy_credits c JOIN versions v ON v.id = c.version_id WHERE v.owner = ? AND v.id = ?`);
+  const addCopyCredit = db.prepare('INSERT INTO v6_copy_credits VALUES (?, ?, ?)');
+  // У старых копий и их правок имени исходного автора уже нет. Проверяем
+  // свой корень версии, не добавляя публичную связь с цепочкой черновиков.
+  const publicRoot = db.prepare(`WITH RECURSIVE ancestry(id, owner, parent_id, depth) AS (
+    SELECT v.id, v.owner, v.parent_id, 0 FROM publications p
+      JOIN versions v ON v.id = p.version_id WHERE p.id = ? AND p.removed_at IS NULL
+    UNION ALL SELECT v.id, v.owner, v.parent_id, a.depth + 1
+      FROM ancestry a JOIN versions v ON v.id = a.parent_id AND v.owner = a.owner WHERE a.depth < 64
+  ) SELECT v.id, v.game, v.parent_id FROM ancestry a JOIN versions v ON v.id = a.id WHERE a.parent_id IS NULL`);
+  function copyCreditFor(id: string) {
+    const row = readCopyCredit.get(id);
+    const copyCredit = checkedCopyCredit(row?.original_author, row?.copy_author);
+    return copyCredit ? { copyCredit } : {};
+  }
+  function privateDraft(row: VersionRow | undefined): V6Draft | undefined {
+    const draft = asV6Draft(row);
+    return draft && { ...draft, ...receipts.lookup(draft.id), ...copyCreditFor(draft.id) };
+  }
   const heroes = openHeroReview(db);
   const versionSelect = `SELECT v.id, v.game, v.parent_id, p.id AS publication_id
     FROM versions v LEFT JOIN publications p ON p.version_id = v.id AND p.removed_at IS NULL
@@ -193,12 +237,35 @@ export function openStore(file: string) {
       'JOIN versions v ON v.id = p.version_id WHERE p.removed_at IS NULL ORDER BY p.published_at DESC, p.id DESC LIMIT 40',
     ),
   };
+  const assertNewPublication = publicationBudget(db);
+  let generated: ReturnType<typeof generatedTemplateStore> | undefined;
+  let aiWorlds: ReturnType<typeof openAiWorldStore<CompiledWorld>> | undefined;
+  let aiWorldBackground: ReturnType<typeof openAiWorldBackgroundStore> | undefined;
+  const art = () => aiWorldBackground ??= openAiWorldBackgroundStore(db);
+  if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='ai_world_art_backgrounds'").get()) art();
+  const worlds = () => aiWorlds ??= openAiWorldStore(db, { compile: compileAiWorld, step: stepAiWorld, advance: advanceAiWorld }, assertNewPublication, {
+    publish:(draft,pub)=>aiWorldBackground?.publish(draft,pub),
+    edit:(old,draft)=>aiWorldBackground?.edit(old,draft),
+    copy:(pub,draft)=>aiWorldBackground?.copy(pub,draft),
+  });
+  let quests: ReturnType<typeof openQuestStore> | undefined;
+  let questArt: ReturnType<typeof openQuestArtStore> | undefined;
+  let paidAiWorldBudget: ReturnType<typeof openPaidAiWorldBudget> | undefined;
   return {
     heroes,
-    ...openSpaceStore(db, transaction),
-    ...openJourneyPublications(db, transaction),
+    get generatedTemplates() { return generated ??= generatedTemplateStore(db); },
+    get aiWorlds() { return worlds(); },
+    get aiWorldBackground() { return art(); },
+    get quests() { return quests ??= openQuestStore(db, {
+      create:(owner,world,key)=>worlds().create(owner,world,key),
+      getDraft:(owner,id)=>worlds().getDraft(owner,id),
+    },assertNewPublication,(owner,questId,pubId)=>questArt?.pinNewPublication(owner,questId,pubId)); },
+    get questArt() { return questArt ??= openQuestArtStore(db); },
+    takePaidAiWorldRequest(limit: number) { return (paidAiWorldBudget ??= openPaidAiWorldBudget(db))(limit); },
+    ...openSpaceStore(db, transaction, assertNewPublication),
+    ...openJourneyPublications(db, transaction, assertNewPublication),
     ...openSaveSync(db),
-    ...openSavePublications(db),
+    ...openSavePublications(db, transaction, assertNewPublication),
     close: () => db.close(),
     known(plan:Plan){
       const row=db.prepare('SELECT logic FROM mechanics WHERE id=?').get(keyOf(plan));
@@ -249,14 +316,19 @@ export function openStore(file: string) {
       })
     },
     v6Draft(owner: string, id: string) {
-      const draft = asV6Draft(statements.getDraft.get(owner, id) as VersionRow | undefined);
+      const draft = privateDraft(statements.getDraft.get(owner, id) as VersionRow | undefined);
       if (!draft) return;
       const publication = statements.activePublication.get(id)?.id;
       if (typeof publication === 'string') draft.publicationId = publication;
       return draft;
     },
+    claimGeneratedUpgrade: receipts.claim,
+    hasGeneratedUpgrade: receipts.hasUpgrade,
+    countGeneratedAttempt: receipts.countAttempt,
+    generatedUpgradeResult: receipts.upgradeResult,
+    finishGeneratedUpgrade: receipts.finishUpgrade,
     priorV6(owner: string, requestKey: string) {
-      return asV6Draft(statements.priorDraft.get(owner, requestKey) as VersionRow | undefined);
+      return privateDraft(statements.priorDraft.get(owner, requestKey) as VersionRow | undefined);
     },
     /** Доказать игру v6 (реестр или поиск) без записи. undefined — игра не проходима. */
     proveV6: (game: GameV6) => v6Registry.prove(game),
@@ -266,7 +338,8 @@ export function openStore(file: string) {
      * Сохранить только доказанную версию. Сочетание учитывается в реестре в той же транзакции и только при новой записи
      * (повтор запроса с тем же ключом реестр не накручивает).
      */
-    saveV6(owner: string, game: GameV6, parentId: string | null, requestKey: string): V6Draft & { proof: Pick<V6Proof, 'check' | 'reused'> & { uses: number } } {
+    saveV6(owner: string, game: GameV6, parentId: string | null, requestKey: string, generated?: GeneratedOutput,
+      sourceCredit?: V6CopyCredit): V6Draft & { proof: Pick<V6Proof, 'check' | 'reused'> & { uses: number } } {
       // Проверка содержания при создании и правке, а не только при публикации: недопустимый текст не попадает даже в черновик.
       if (!safeV6(game)) throw new HttpError(422, 'unsafe_text', 'В игре есть слова, которые нельзя показывать. Попробуй иначе.');
       // Keep later edits of a decorated level inside the same SQLite size limit.
@@ -280,9 +353,15 @@ export function openStore(file: string) {
         const result = statements.addDraft.run(id, owner, parentId, JSON.stringify(game), requestKey);
         if (result.changes) {
           const uses = v6Registry.record(game, proof);
-          return { id, game, parentId, proof: { check: proof.check, reused: proof.reused, uses } };
+          const details = generated ? receipts.record(id, generated) : {};
+          const inherited = parentId ? readOwnCopyCredit.get(owner, parentId) : undefined;
+          const copyCredit = parentId ? checkedCopyCredit(inherited?.original_author, inherited?.copy_author) :
+            game.revision.edit === 'copy' ? checkedCopyCredit(sourceCredit?.originalAuthor, sourceCredit?.copyAuthor) : undefined;
+          if (copyCredit) addCopyCredit.run(id, copyCredit.originalAuthor, copyCredit.copyAuthor);
+          return { id, game, parentId, ...details, ...(copyCredit ? { copyCredit } : {}),
+            proof: { check: proof.check, reused: proof.reused, uses } };
         }
-        const prior = asV6Draft(statements.priorDraft.get(owner, requestKey) as VersionRow | undefined);
+        const prior = privateDraft(statements.priorDraft.get(owner, requestKey) as VersionRow | undefined);
         if (!prior) throw new Error('Запись черновика недоступна');
         return { ...prior, proof: { check: proof.check, reused: true, uses: 0 } };
       });
@@ -346,7 +425,9 @@ export function openStore(file: string) {
         const existing = statements.activePublication.get(versionId)?.id;
         const id = typeof existing === 'string' ? existing : randomUUID();
         if (!existing) {
-          statements.publish.run(id, versionId, owner.nickname, Date.now());
+          const now = Date.now();
+          assertNewPublication(owner.id, now);
+          statements.publish.run(id, versionId, owner.nickname, now);
           if (allowCopy) db.prepare('INSERT INTO remix_permissions VALUES (?)').run(id);
         }
         statements.recordPublication.run(owner.id, requestKey, id);
@@ -363,7 +444,13 @@ export function openStore(file: string) {
       // Keep edit (including the copy badge), seed and engine; review the stored version above.
       const { engine, seed, edit } = game.revision;
       const snapshot: GameV6 = { ...game, revision: { parent: null, engine, seed, edit } };
-      return { id: row.id, author: row.author, publishedAt: row.published_at, game: snapshot, allowCopy: Boolean(db.prepare('SELECT 1 FROM remix_permissions WHERE publication_id = ?').get(row.id)) };
+      return { id: row.id, author: row.author, publishedAt: row.published_at, game: snapshot, ...copyCreditFor(row.version_id),
+        allowCopy: Boolean(db.prepare('SELECT 1 FROM remix_permissions WHERE publication_id = ?').get(row.id)) };
+    },
+    originalV6Author(source: V6Published): string | undefined {
+      if (source.copyCredit) return source.copyCredit.originalAuthor;
+      const root = asV6Draft(publicRoot.get(source.id) as VersionRow | undefined);
+      if (root && root.game.revision.edit !== 'copy') return canonicalNickname(source.author) ?? undefined;
     },
     save(owner: string, game: StoredGame, parentId: string | null, requestKey: string): AnyDraft {
       const id = randomUUID();
@@ -387,8 +474,12 @@ export function openStore(file: string) {
         }
         const existing = statements.activePublication.get(versionId)?.id;
         const id = typeof existing === 'string' ? existing : randomUUID();
-        if (!existing) statements.publish.run(id, versionId, owner.nickname, Date.now());
-        if(!existing&&allowRemix&&draft.game.version===5)db.prepare('INSERT INTO remix_permissions VALUES (?)').run(id);
+        if (!existing) {
+          const now = Date.now();
+          assertNewPublication(owner.id, now);
+          statements.publish.run(id, versionId, owner.nickname, now);
+          if (allowRemix && draft.game.version === 5) db.prepare('INSERT INTO remix_permissions VALUES (?)').run(id);
+        }
         statements.recordPublication.run(owner.id, requestKey, id);
         return { id, withdrawn: false };
       });

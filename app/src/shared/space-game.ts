@@ -1,3 +1,4 @@
+import { cloudTrailGame } from './cloud-trail.ts';
 import {shelfHeight} from './space.ts';
 import { spaceActors } from './space-game-npc.ts';
 import type { Avatar, Item, Job, Kind, Progress, Space } from './space.ts';
@@ -105,6 +106,7 @@ function reach(item: Item) {
 }
 
 export function spaceGame(world: Space, hero: Avatar, progress: Progress) {
+  if (world.cloudTrail) return cloudTrailGame(world, hero, progress);
   let message = '';
   const jobs = new Set(world.jobs);
   const cafeDelivery = jobs.has('cook') && jobs.has('deliver');

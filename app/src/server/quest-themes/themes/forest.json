@@ -1,0 +1,61 @@
+{
+  "id": "forest",
+  "label": "Тихий лес",
+  "heroes": [
+    {
+      "id": "hedgehog",
+      "label": "Ёжик",
+      "emoji": "🦔"
+    },
+    {
+      "id": "fox",
+      "label": "Лиса",
+      "emoji": "🦊"
+    }
+  ],
+  "goals": [
+    {
+      "id": "find-fireflies",
+      "label": "Собрать светлячков",
+      "heroIds": [
+        "hedgehog"
+      ],
+      "requiredScene": {
+        "mechanic": "collect",
+        "title": "Огоньки в лесу",
+        "item": "Светлячок",
+        "target": "Старый дуб",
+        "zone": "Тихая поляна",
+        "count": 3,
+        "itemEmoji": "🪲",
+        "targetEmoji": "🌳",
+        "zoneEmoji": "🟩",
+        "itemForms": {
+          "one": "светлячок",
+          "few": "светлячка",
+          "many": "светлячков"
+        }
+      }
+    },
+    {
+      "id": "bring-berries",
+      "label": "Отнести ягоды домой",
+      "requiredScene": {
+        "mechanic": "order",
+        "title": "Ягоды для дома",
+        "item": "Ягода",
+        "target": "Домик",
+        "zone": "Лесная тропа",
+        "count": 2,
+        "itemEmoji": "🍓",
+        "targetEmoji": "🏡",
+        "zoneEmoji": "🟫",
+        "itemForms": {
+          "one": "ягоду",
+          "few": "ягоды",
+          "many": "ягод"
+        }
+      }
+    }
+  ]
+}

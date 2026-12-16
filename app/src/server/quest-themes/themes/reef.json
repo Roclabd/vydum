@@ -1,0 +1,61 @@
+{
+  "id": "reef",
+  "label": "Подводный риф",
+  "heroes": [
+    {
+      "id": "turtle",
+      "label": "Черепаха",
+      "emoji": "🐢"
+    },
+    {
+      "id": "octopus",
+      "label": "Осьминог",
+      "emoji": "🐙"
+    }
+  ],
+  "goals": [
+    {
+      "id": "rescue-fish",
+      "label": "Отвести рыбок домой",
+      "requiredScene": {
+        "mechanic": "place",
+        "title": "Рыбки возвращаются домой",
+        "item": "Рыбка",
+        "target": "Коралл",
+        "zone": "Рыбий домик",
+        "count": 2,
+        "itemEmoji": "🐠",
+        "targetEmoji": "🪸",
+        "zoneEmoji": "🟦",
+        "itemForms": {
+          "one": "рыбку",
+          "few": "рыбки",
+          "many": "рыбок"
+        }
+      }
+    },
+    {
+      "id": "find-pearl",
+      "label": "Найти жемчужину",
+      "heroIds": [
+        "turtle"
+      ],
+      "requiredScene": {
+        "mechanic": "collect",
+        "title": "Где жемчужина",
+        "item": "Жемчужина",
+        "target": "Пустая раковина",
+        "zone": "Песчаное дно",
+        "count": 1,
+        "itemEmoji": "⚪",
+        "targetEmoji": "🐚",
+        "zoneEmoji": "🟨",
+        "itemForms": {
+          "one": "жемчужину",
+          "few": "жемчужины",
+          "many": "жемчужин"
+        }
+      }
+    }
+  ]
+}

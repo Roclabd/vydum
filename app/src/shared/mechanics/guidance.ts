@@ -33,6 +33,19 @@ export function gentle(task: Puzzle): Puzzle {
   // У ворот нет сброса прогресса. В лёгком варианте первая находка — пара.
   const bonus = task.id === 'turn-stars';
   if (bonus) next[0][0] = task.next[task.next[0][0]][0];
+  // Some condition games already retain progress after a blocked attempt.
+  // An extra state displays advice without weakening the requested condition.
+  if (task.easyHint && next.length < 256 && JSON.stringify(next) === JSON.stringify(task.next)) {
+    const button = next[0].findIndex(j => j !== WIN && next[j]);
+    if (button >= 0) {
+      const state = next[0][button];
+      const extra = next.length;
+      next.push([...next[state]]);
+      next[0][button] = extra;
+      return {...task, next, labels:[...task.labels,task.labels[state]+'\n'+task.easyHint],
+        states:[...task.states,task.states[state]], rules:()=>turnRules(task.id,next)};
+    }
+  }
   return { ...task, next, rules: () => turnRules(task.id, next),
     ...(bonus ? { hint: 'Собери три звезды. За первый ход получишь сразу две!' } : {}) };
 }

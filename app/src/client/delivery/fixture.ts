@@ -1,6 +1,6 @@
 ﻿import type {Snapshot} from './model.ts';
 
-// Display subset of the v6.1 game. The local demo uses World3 links,
+// Display subset of the v6.1 handoff. The local demo uses World3 links,
 // not a replacement for compose(), stepToward() or the server's validator.
 export const themes=['cafe','reef','post'] as const;
 export type Theme=typeof themes[number];

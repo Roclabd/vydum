@@ -1,0 +1,23 @@
+.quest-picker {
+  min-width: 0;
+  padding: .25rem .65rem .55rem;
+  border: 1px solid var(--stroke);
+  border-radius: .85rem;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.quest-picker summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: .55rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+.quest-picker-prompt { margin: .15rem 0 .4rem; font-size: 1rem; line-height: 1.25; }
+.quest-picker-choices, .quest-picker-tools { display: flex; flex-wrap: wrap; gap: .35rem; }
+.quest-picker-tools:not(:empty) { margin-top: .3rem; }
+.quest-picker .button { min-width: 44px; min-height: 44px; padding: .45rem .6rem; }
+.quest-picker-status { margin-top: .35rem; font-size: .87rem; }
+.quest-picker-status:empty { display: none; }
+.quest-picker-more { width: 100%; }
+.quest-picker-more > summary { font-size: .88rem; padding-block: .4rem; }

@@ -1,0 +1,39 @@
+.ai-world-screen {
+  display:grid; gap:.375rem; width:min(100%, 30rem); margin:.25rem auto 1.5rem;
+  grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; color:var(--ink);
+}
+.ai-world-screen > header { display:flex; align-items:center; gap:.5rem; justify-content:space-between; }
+.ai-world-screen h1 { font-size:clamp(1.13rem,4.6vw,1.55rem); line-height:1.15; }
+.ai-world-source {
+  flex:none; font-size:.72rem; color:#102f78; background:#dbe9ff;
+  font-weight:780; padding:.17rem .42rem; border-radius:.5rem;
+}
+.ai-world-arena { min-width:0; }
+@media (max-width:420px) {
+  .ai-world-arena { width:min(100%, clamp(280px, 100svh - 23rem, 370px)); margin-inline:auto; }
+}
+.ai-world-goal { font-size:.94rem; font-weight:660; line-height:1.33; }
+.ai-world-credit { font-size:.79rem; color:var(--ink-soft); font-weight:600; }
+.ai-world-notice, .ai-world-editor [role=status] { font-size:.88rem; font-weight:680; color:var(--blue-dark); }
+.ai-world-notice:empty, .ai-world-editor [role=status]:empty { display:none; }
+.ai-world-tools, .ai-world-sharing {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.42rem;
+}
+.ai-world-tools .button, .ai-world-sharing .button { flex:1 1 auto; }
+.ai-world-screen .button { min-height:44px; padding:.48rem .6rem; }
+.ai-world-replay { width:100%; }
+.ai-world-editor { background:var(--paper); border:1px solid var(--stroke); border-radius:14px; padding:0 .8rem; }
+.ai-world-editor summary, .ai-world-sharing summary {
+  cursor:pointer; padding:.72rem 0; min-height:44px; font-size:.95rem; font-weight:760; color:var(--blue-dark);
+}
+.ai-world-editor form, .ai-world-editor [role=status] { display:grid; gap:.55rem; margin-bottom:.75rem; }
+.ai-world-editor textarea {
+  display:block; min-width:0; width:100%; resize:vertical; border:1px solid #8794b6;
+  border-radius:10px; padding:.5rem .75rem; font-size:1rem;
+}
+.ai-world-sharing details { text-align:center; max-width:100%; font-size:.84rem; }
+.ai-world-sharing img { max-width:100%; height:auto; }
+.ai-world-understanding { display:grid; gap:.3rem; padding:.55rem .8rem; background:var(--paper); border:1px solid var(--stroke); border-radius:14px; }
+.ai-world-understanding h2 { font-size:.96rem; line-height:1.2; }
+.ai-world-understanding p { font-size:.88rem; line-height:1.3; overflow-wrap:anywhere; }
+.ai-world-understanding .button { justify-self:start; }

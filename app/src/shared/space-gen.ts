@@ -1,3 +1,4 @@
+import { asksCloudTrail, createCloudTrail, validCloudTrail } from './cloud-trail.ts';
 import {spaceSchema,type Item,type Job,type Kind,type Land,type Point,type Space,type Theme} from './space.ts';
 
 type Mode='economy'|'creative'|'auto';
@@ -71,7 +72,7 @@ function interpret(request:string):Intent|undefined{
   return {cloudJump,doubleJump,spring,theme,jobs,move,hero,night,drift,glow,demanding:jobs.length>1||freezing||drift||/огромн|потеряв|сложн|гигант/u.test(text)};
 }
 
-export function wantsSpace(text:string):boolean{return interpret(text)!==undefined}
+export function wantsSpace(text:string):boolean{return asksCloudTrail(text)||interpret(text)!==undefined}
 
 function random(seed:number){
   let state=seed|0;
@@ -209,6 +210,7 @@ function accessible(world:Space,excludedLand?:number){
 
 export function validSpace(world:Space):boolean{
   if(!spaceSchema.safeParse(world).success)return false;
+  if(world.cloudTrail)return validCloudTrail(world);
   if(world.cloudJump && world.items.filter(i=>i.kind==='spring').length!==1)return false;
   if(new Set(world.jobs).size!==world.jobs.length||new Set(world.items.map(item=>item.id)).size!==world.items.length)return false;
   if((world.doubleJump||world.items.some(i=>i.kind==='spring'))&&!walking(world.move))return false;
@@ -274,9 +276,10 @@ function score(world:Space){
 }
 
 export function generateSpace(text:string,seed:number,mode:Mode):Space|undefined{
+  const id=Number.isFinite(seed)?(Math.trunc(seed)&0x7FFFFFFF):0;
+  if(asksCloudTrail(text))return createCloudTrail(id);
   const intent=interpret(text);
   if(!intent)return;
-  const id=Number.isFinite(seed)?(Math.trunc(seed)&0x7FFFFFFF):0;
   const creative=mode==='creative'||mode==='auto'&&intent.demanding;
   // Keep only interpreted parameters as cache keys. The original request is transient.
   const key=JSON.stringify([intent,id,creative]);

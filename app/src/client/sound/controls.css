@@ -16,7 +16,7 @@
 .topbar-account .audio-settings { flex: none; }
 @media (max-width: 720px) {
   .topbar-account .button.audio-settings-trigger { width: 44px; padding: 0; }
-  .topbar-account .audio-settings-trigger span { display: none; }
+  .topbar-account .audio-settings-trigger span:not(.icon) { display: none; }
 }
 .login-panel > .audio-settings {
   margin-block: 4px;

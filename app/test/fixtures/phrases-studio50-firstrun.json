@@ -1,0 +1,378 @@
+{
+ "note": "Первый прогон набора STUDIO-50 разбором studioIntent (13.12.2026, до любых правок словаря под набор).",
+ "summary": {
+  "ok": 41,
+  "total": 50,
+  "exact": 37,
+  "clarify": 1,
+  "replace": 4,
+  "wrong": 8,
+  "forbidden": 6,
+  "forbiddenTotal": 6,
+  "pairs": 17
+ },
+ "rows": [
+  {
+   "id": 1,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-sleep",
+   "forbidden": []
+  },
+  {
+   "id": 2,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-sort",
+   "forbidden": []
+  },
+  {
+   "id": 3,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-snake",
+   "forbidden": []
+  },
+  {
+   "id": 4,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-carry",
+   "forbidden": [
+    "timer"
+   ]
+  },
+  {
+   "id": 5,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-crate",
+   "forbidden": []
+  },
+  {
+   "id": 6,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-paint",
+   "forbidden": []
+  },
+  {
+   "id": 7,
+   "ok": false,
+   "outcome": "replace",
+   "shown": "шахматный → mix-knight, act-lever",
+   "forbidden": []
+  },
+  {
+   "id": 8,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-plant",
+   "forbidden": []
+  },
+  {
+   "id": 9,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-slide",
+   "forbidden": []
+  },
+  {
+   "id": 10,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-throw",
+   "forbidden": [
+    "enemy"
+   ]
+  },
+  {
+   "id": 11,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-follow",
+   "forbidden": []
+  },
+  {
+   "id": 12,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-lights",
+   "forbidden": []
+  },
+  {
+   "id": 13,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-lever",
+   "forbidden": []
+  },
+  {
+   "id": 14,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-bridge",
+   "forbidden": []
+  },
+  {
+   "id": 15,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-fly",
+   "forbidden": []
+  },
+  {
+   "id": 16,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "core-recipe",
+   "forbidden": []
+  },
+  {
+   "id": 17,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-web",
+   "forbidden": []
+  },
+  {
+   "id": 18,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-shape",
+   "forbidden": []
+  },
+  {
+   "id": 19,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-swim",
+   "forbidden": []
+  },
+  {
+   "id": 20,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-drill",
+   "forbidden": []
+  },
+  {
+   "id": 21,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-crate",
+   "forbidden": []
+  },
+  {
+   "id": 22,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-crate",
+   "forbidden": [
+    "chase"
+   ]
+  },
+  {
+   "id": 23,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "v6-cloud-garden",
+   "forbidden": []
+  },
+  {
+   "id": 24,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "v6-cloud-garden",
+   "forbidden": []
+  },
+  {
+   "id": 25,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 26,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 27,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "core-recipe",
+   "forbidden": []
+  },
+  {
+   "id": 28,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "core-recipe",
+   "forbidden": [
+    "timer"
+   ]
+  },
+  {
+   "id": 29,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-snake",
+   "forbidden": []
+  },
+  {
+   "id": 30,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "mix-walk",
+   "forbidden": []
+  },
+  {
+   "id": 31,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-sleep",
+   "forbidden": []
+  },
+  {
+   "id": 32,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "act-paint",
+   "forbidden": [
+    "enemy"
+   ]
+  },
+  {
+   "id": 33,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-gravity",
+   "forbidden": []
+  },
+  {
+   "id": 34,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-gravity",
+   "forbidden": []
+  },
+  {
+   "id": 35,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-plant",
+   "forbidden": []
+  },
+  {
+   "id": 36,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "act-plant",
+   "forbidden": []
+  },
+  {
+   "id": 37,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-duo",
+   "forbidden": []
+  },
+  {
+   "id": 38,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-duo",
+   "forbidden": []
+  },
+  {
+   "id": 39,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-rover",
+   "forbidden": []
+  },
+  {
+   "id": 40,
+   "ok": true,
+   "outcome": "exact",
+   "shown": "mix-rover",
+   "forbidden": [
+    "race"
+   ]
+  },
+  {
+   "id": 41,
+   "ok": true,
+   "outcome": "clarify",
+   "shown": "drive-train / build-rails",
+   "forbidden": []
+  },
+  {
+   "id": 42,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "v6-cloud-garden",
+   "forbidden": []
+  },
+  {
+   "id": 43,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "mix-lights",
+   "forbidden": []
+  },
+  {
+   "id": 44,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "mix-walk",
+   "forbidden": []
+  },
+  {
+   "id": 45,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "mix-rain",
+   "forbidden": []
+  },
+  {
+   "id": 46,
+   "ok": true,
+   "outcome": "replace",
+   "shown": "велосипеде → mix-rover, mix-slide",
+   "forbidden": []
+  },
+  {
+   "id": 47,
+   "ok": true,
+   "outcome": "replace",
+   "shown": "футбол → act-throw, mix-slide",
+   "forbidden": []
+  },
+  {
+   "id": 48,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "mix-walk",
+   "forbidden": []
+  },
+  {
+   "id": 49,
+   "ok": false,
+   "outcome": "exact",
+   "shown": "act-throw",
+   "forbidden": []
+  },
+  {
+   "id": 50,
+   "ok": true,
+   "outcome": "replace",
+   "shown": "удочкой → act-carry, mix-slide",
+   "forbidden": []
+  }
+ ]
+}

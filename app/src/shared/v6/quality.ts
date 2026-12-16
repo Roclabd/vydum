@@ -1,3 +1,5 @@
+import { isStarfall, starfallCertificate } from './starfall.ts';
+import { planLanterns } from './lanterns.ts';
 // Проверка качества игр реального времени v6 (§1.4 STUDIO): поиск выигрышной траектории на детерминированной
 // симуляции и доказательство, что правка меняет итог хотя бы одного жеста. Поиск идёт по «макрошагам»: держать палец
 // над объектом столько тактов, сколько нужно до ближайшего порога, или просто провести облачко над объектом.
@@ -181,6 +183,10 @@ export function ruleReplay(a: GameV6, b: GameV6, candidates: readonly (Certifica
 
 /** Сертификат v6: есть выигрышная траектория (кроме свободной игры), и она подтверждается обычным прогоном. */
 export function certifyV6(g: GameV6): Certificate | undefined {
+  if (isStarfall(g)) {
+    const proof=starfallCertificate(g);
+    return proof && replayWins(g,proof) ? proof : undefined;
+  }
   // Пешие игры v6.1 (общие компоненты): решатель по времени, проверка — обычный прогон траектории.
   if (g.world.walk) {
     const w = leadHome(g) ?? solveWalk(g);
@@ -189,7 +195,7 @@ export function certifyV6(g: GameV6): Certificate | undefined {
     return replayWins(g, c) ? c : undefined;
   }
   // Планировщик механики (река, зверьки, почта, сад, хлопки, мост) предлагает траекторию; принимается она только после обычного прогона.
-  const planned = planRiver(g) ?? planShy(g) ?? planMail(g) ?? planBees(g) ?? planClaps(g) ?? planElephant(g);
+  const planned = planLanterns(g) ?? planRiver(g) ?? planShy(g) ?? planMail(g) ?? planBees(g) ?? planClaps(g) ?? planElephant(g);
   if (planned) {
     const c = { trajectory: planned, ticks: 0 };
     const traj = toTrajectory(planned);

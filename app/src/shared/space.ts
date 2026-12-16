@@ -15,6 +15,9 @@ export const spaceSchema=z.object({
   jobs:z.array(z.enum(jobs)).min(1).max(8),target:z.number().int().min(1).max(12),
   night:z.boolean(),drift:z.boolean(),glow:z.boolean(),gravity:z.number().min(1).max(30),
   cloudJump:z.literal(3).optional(),
+  cloudTrail:z.strictObject({
+    clouds:z.array(index).min(1).max(15), delayMs:z.union([z.literal(0),z.literal(1000)]), flag:index,
+  }).optional(),
   doubleJump:z.boolean().optional(),
   start:z.object(point).strict()
 }).strict();
@@ -32,5 +35,6 @@ export type Avatar=Point & {y:number;yaw:number};
 
 // The second impulse reaches a shelf that an ordinary ground jump (2.8 m) cannot.
 export function shelfHeight(world:Space,item:Item){
+  if(world.cloudTrail && item.kind==='mail')return 1.8;
   return world.doubleJump && item.kind==='sugar' ? 4.2 : 0;
 }

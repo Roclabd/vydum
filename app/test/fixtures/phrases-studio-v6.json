@@ -1,0 +1,50 @@
+{
+  "note": "Набор STUDIO-V6, написан независимо от словаря разборщика (субагент Sonnet, 13.12.2026). Не подгонять разборщик под строки.",
+  "phrases": [
+    { "id": 1, "group": "cloud", "text": "Хочу игру, где облачко летает над грядками и поливает цветочки", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": [] },
+    { "id": 2, "group": "cloud", "text": "Тучка плачет над городом, и от её слёз вырастают домики", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": [] },
+    { "id": 3, "group": "cloud", "text": "Пусть дождик идёт на клумбу, я держу палец, и цветы растут, только чтоб лужи не было", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": [] },
+    { "id": 4, "group": "cloud", "text": "Сделай про маленькую тучку, которая ходит по городу, и где она заплачет, там город вырастает", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": [] },
+    { "id": 5, "group": "cloud", "text": "хачу игру пра облочко которое палевает цвиточки в садике", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": [] },
+    { "id": 6, "group": "cloud", "text": "тучька плачит а на земле растут дамики и улицы", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": [] },
+    { "id": 7, "group": "cloud", "text": "Я дождик! Лечу над садом, капаю, и всё зацветает", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": [] },
+    { "id": 8, "group": "cloud", "text": "Облачко грустное, оно плачет над большим городом, и там дома вырастают до самого неба", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": [] },
+
+    { "id": 9, "group": "island", "text": "Дракон летает по островам и ищет потерявшегося малыша, а тот где-то кричит", "expect": { "outcome": "exact", "mechanic": "v6-island-search" }, "forbidden": [] },
+    { "id": 10, "group": "island", "text": "Хочу, чтобы птичка летала над архипелагом и искала птенчика по голосу", "expect": { "outcome": "exact", "mechanic": "v6-island-search" }, "forbidden": [] },
+    { "id": 11, "group": "island", "text": "драккон ищит малыша на астраве по звуку", "expect": { "outcome": "exact", "mechanic": "v6-island-search" }, "forbidden": [] },
+    { "id": 12, "group": "island", "text": "Кот на воздушном шаре наперегонки с ветром до маяка на острове", "expect": { "outcome": "exact", "mechanic": "v6-island-race" }, "forbidden": [] },
+    { "id": 13, "group": "island", "text": "Дракончик и его тень гонятся друг за дружкой по острову, кто первый до маяка", "expect": { "outcome": "exact", "mechanic": "v6-island-race" }, "forbidden": [] },
+    { "id": 14, "group": "island", "text": "Пусть великан на острове бегает наперегонки с ветром, а в конце стоит маяк", "expect": { "outcome": "exact", "mechanic": "v6-island-race" }, "forbidden": [] },
+    { "id": 15, "group": "island", "text": "Я на острове строю мосты и домики для всех зверят, просто так, без цели", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": [] },
+    { "id": 16, "group": "island", "text": "хочу астров где мона строить деревню и масты", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": [] },
+    { "id": 17, "group": "island", "text": "Кот на воздушном шаре летит над островами и строит там деревню из домиков", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": [] },
+    { "id": 18, "group": "island", "text": "Остров великанов, и на нём можно ставить домики и мостики между горками, как хочется", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": [] },
+
+    { "id": 19, "group": "same-hero", "pair": 1, "text": "Дракон ищет малыша на острове по голосу", "expect": { "outcome": "exact", "mechanic": "v6-island-search" }, "forbidden": [] },
+    { "id": 20, "group": "same-hero", "pair": 1, "text": "Дракон крадётся мимо спящих, чтобы никого не разбудить", "expect": { "outcome": "exact", "mechanic": "act-sleep" }, "forbidden": [] },
+    { "id": 21, "group": "same-hero", "pair": 2, "text": "Облачко поливает грядки в саду, чтобы выросли цветы", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": [] },
+    { "id": 22, "group": "same-hero", "pair": 2, "text": "Облачко тихо плывёт по течению реки", "expect": { "outcome": "exact", "mechanic": "act-swim" }, "forbidden": [] },
+    { "id": 23, "group": "same-hero", "pair": 3, "text": "Кот на воздушном шаре строит на острове деревню", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": [] },
+    { "id": 24, "group": "same-hero", "pair": 3, "text": "Кот летит на воздушном шарике и собирает звёздочки", "expect": { "outcome": "exact", "mechanic": "act-fly" }, "forbidden": [] },
+    { "id": 25, "group": "same-hero", "pair": 4, "text": "Птичка летит наперегонки с ветром до маяка на острове", "expect": { "outcome": "exact", "mechanic": "v6-island-race" }, "forbidden": [] },
+    { "id": 26, "group": "same-hero", "pair": 4, "text": "Птичка носит веточки в гнездо и приносит их маме", "expect": { "outcome": "exact", "mechanic": "act-carry" }, "forbidden": [] },
+    { "id": 27, "group": "same-hero", "pair": 5, "text": "Лягушка прыгает по кувшинкам через речку", "expect": { "outcome": "exact", "mechanic": "mix-walk" }, "forbidden": [] },
+    { "id": 28, "group": "same-hero", "pair": 5, "text": "Лягушка прячется от цапли в камышах", "expect": { "outcome": "exact", "mechanic": "act-hide" }, "forbidden": [] },
+    { "id": 29, "group": "same-hero", "pair": 6, "text": "Тучка плачет над городом, и дома растут", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": [] },
+    { "id": 30, "group": "same-hero", "pair": 6, "text": "Тучка рисует радугу и раскрашивает всё небо", "expect": { "outcome": "exact", "mechanic": "act-paint" }, "forbidden": [] },
+
+    { "id": 31, "group": "forbid", "text": "Дракон на острове ищет малыша по голосу, только без гонок и чтобы никто не ловил", "expect": { "outcome": "exact", "mechanic": "v6-island-search" }, "forbidden": ["race", "chase"] },
+    { "id": 32, "group": "forbid", "text": "Облачко поливает цветочки в саду, без таймера, я не люблю спешить", "expect": { "outcome": "exact", "mechanic": "v6-cloud-garden" }, "forbidden": ["timer"] },
+    { "id": 33, "group": "forbid", "text": "Пусть кот строит деревню на острове, не на время, и чтобы нельзя было проиграть", "expect": { "outcome": "exact", "mechanic": "v6-island-free" }, "forbidden": ["timer", "lose"] },
+    { "id": 34, "group": "forbid", "text": "Тучка плачет над городом, и домики растут, только без врагов и злодеев", "expect": { "outcome": "exact", "mechanic": "v6-cloud-city" }, "forbidden": ["enemy"] },
+
+    { "id": 35, "group": "ambiguous", "text": "хочу игру про дождик", "expect": { "outcome": "clarify", "options": ["v6-cloud-garden", "v6-cloud-city"] }, "forbidden": [] },
+    { "id": 36, "group": "ambiguous", "text": "Сделай игру про дракона на острове", "expect": { "outcome": "clarify", "options": ["v6-island-search", "v6-island-free"] }, "forbidden": [] },
+    { "id": 37, "group": "ambiguous", "text": "Про облачко и воду, чтобы всё росло и росло", "expect": { "outcome": "clarify", "options": ["v6-cloud-garden", "mix-flood"] }, "forbidden": [] },
+
+    { "id": 38, "group": "unsupported", "text": "Хочу стрелялку, чтобы стрелять из пушки по танкам", "expect": { "outcome": "replace", "word": "стрелялка" }, "forbidden": [] },
+    { "id": 39, "group": "unsupported", "text": "Гонки на машинках по трассе с друзьями онлайн", "expect": { "outcome": "replace", "word": "гонки" }, "forbidden": [] },
+    { "id": 40, "group": "unsupported", "text": "Хочу футбол, чтобы два игрока гоняли мяч и забивали голы", "expect": { "outcome": "replace", "word": "футбол" }, "forbidden": [] }
+  ]
+}

@@ -1,4 +1,5 @@
 import { type Space, type Kind, type Item, type Point } from './space.ts';
+import { cloudDelay } from './cloud-trail.ts';
 import {validSpace} from './space-gen.ts';
 
 export function landAt(world:Space,p:Point) {
@@ -41,6 +42,11 @@ function extraLand(w:Space) {
 
 export type Change=(world:Space)=>void;
 export function command(text:string):Change {
+  const delay=cloudDelay(text);
+  if(delay!==undefined)return w=>{
+    if(!w.cloudTrail)throw Error('Это правило для тропы над облаками.');
+    w.cloudTrail.delayMs=delay;
+  };
   const t=text.toLowerCase().replaceAll('ё','е').trim();
   if(/(?:^|\s)(?:не|без)\s/.test(t))throw Error('Назови, что добавить. Для отмены нажми «Назад».');
   const changes:Change[]=[];

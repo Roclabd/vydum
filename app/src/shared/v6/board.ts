@@ -1,3 +1,4 @@
+import { isLanternGame, lanternGrid } from './lanterns.ts';
 import type { GameV6 } from './contract.ts';
 import { TICKS_PER_CELL, editWorld } from './island.ts';
 import { startState, tick, type SimState } from './sim.ts';
@@ -14,8 +15,8 @@ export function rendererFor(g: GameV6) {
       ['explore', 'race', 'free'].includes(g.goal.type)) return 'island';
   if (g.world.dim === '2d' && g.controls.kind === 'tap' && g.goal.type === 'count' &&
       !g.rules.some(r => r.then.some(e => e.do === 'turn')) &&
-      g.intent.promises.some(p => ['river-turns', 'garden-colors', 'road-from-claps', 'critters-trust',
-        'elephant-crosses', 'culprit-found'].includes(p))) return 'tap';
+      (g.rules[0]?.id === 'gen-tap-0' || g.intent.promises.some(p => ['river-turns', 'garden-colors', 'road-from-claps', 'critters-trust',
+        'elephant-crosses', 'culprit-found'].includes(p)))) return 'tap';
 }
 
 export interface Board {
@@ -36,7 +37,8 @@ export function boardMove(board: Board, cell: number | null): Board {
   if (state.won || state.error || cell !== null && (!Number.isInteger(cell) || cell < 0 || cell >= w * h)) return board;
   if (game.world.dim === '2d') {
     const press = cell === null ? state : tick(game, state, { cell, down: true }).state;
-    return { game, state: tick(game, press, { cell, down: false }).state, message: '' };
+    const next = tick(game, press, { cell, down: false }).state;
+    return { game, state: next, message: isLanternGame(game) ? lanternGrid(game,next).message : '' };
   }
   if (cell === null) return board;
   // Остров показан как карта сверху. Движение по соседним клеткам, как

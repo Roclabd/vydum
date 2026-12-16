@@ -9,6 +9,8 @@ export interface Task {
   cues: RegExp[];
   title: string;
   hint: string;
+  /** Optional extra guidance for a puzzle that is already forgiving. */
+  easyHint?: string;
   buttons: string[];
   start: State;
   view: (state: State) => string;

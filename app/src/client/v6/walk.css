@@ -1,3 +1,5 @@
+@import './hedgehog-look.css';
+
 .walk-game{max-width:535px;margin:auto;color:#183251;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:.88rem;line-height:1.35;font-weight:650}
 .walk-game h1{font-size:clamp(1.35rem,6.1vw,2rem)}
 .walk-layout,.walk-tabs,.walk-actions,.walk-stats,.walk-extra,.walk-extra form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -109,3 +111,17 @@
 
 .walk-quick-action:empty,.walk-quick-action[hidden]{display:none}
 .walk-quick-action>.button{width:100%}
+
+.walk-starter-glyph{display:grid;place-items:center;pointer-events:none;color:#74501e;font-size:1.55rem;font-weight:800}.walk-game[data-theme=starfall] .walk-grid button[data-kind=shade] .walk-starter-glyph{color:#694199}.walk-game[data-theme=starfall] .walk-grid button[data-kind=star] .walk-starter-glyph{color:#a96000}
+@media(max-width:390px){
+  .walk-game[data-theme=starfall],.walk-game[data-theme=hedgehog]{gap:6px}
+  .walk-game[data-theme=starfall] .walk-grid button{aspect-ratio:1/1}
+  .walk-game[data-theme=starfall] .walk-stats,.walk-game[data-theme=hedgehog] .walk-stats{padding:5px 8px;gap:3px}
+}
+
+.walk-stats.walk-victorious{background:#e8f7e9;border-color:#487a4e;color:#174e2d}
+.walk-stats.walk-victorious span{display:none}
+.walk-credit{margin:0;color:#253969;font-size:.86rem;line-height:1.35;overflow-wrap:anywhere}
+
+.walk-replay-action[hidden]{display:none}
+.walk-replay-action>.button{width:100%;min-height:44px}

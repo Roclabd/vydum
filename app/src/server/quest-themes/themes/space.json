@@ -1,0 +1,61 @@
+{
+  "id": "space",
+  "label": "Космическая станция",
+  "heroes": [
+    {
+      "id": "robot",
+      "label": "Робот",
+      "emoji": "🤖"
+    },
+    {
+      "id": "pilot",
+      "label": "Пилот",
+      "emoji": "🧑‍🚀"
+    }
+  ],
+  "goals": [
+    {
+      "id": "deliver-battery",
+      "label": "Доставить батарею",
+      "heroIds": [
+        "robot"
+      ],
+      "requiredScene": {
+        "mechanic": "order",
+        "title": "Батарея для ракеты",
+        "item": "Батарея",
+        "target": "Ракета",
+        "zone": "Посадочная площадка",
+        "count": 1,
+        "itemEmoji": "🔋",
+        "targetEmoji": "🚀",
+        "zoneEmoji": "🟦",
+        "itemForms": {
+          "one": "батарею",
+          "few": "батареи",
+          "many": "батарей"
+        }
+      }
+    },
+    {
+      "id": "reach-station",
+      "label": "Добраться до станции",
+      "requiredScene": {
+        "mechanic": "avoid",
+        "title": "Дорога к станции",
+        "item": "Метеорит",
+        "target": "Станция",
+        "zone": "Полоса полёта",
+        "count": 2,
+        "itemEmoji": "☄️",
+        "targetEmoji": "🛰️",
+        "zoneEmoji": "🟩",
+        "itemForms": {
+          "one": "метеорит",
+          "few": "метеорита",
+          "many": "метеоритов"
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import {mapMaker,savedMoon} from './editor.ts';
 import {createWorld,step,legal,editWorldLaw,hint,moonWorld} from '../../shared/world3d/index.ts';
 import {node,button} from '../ui.ts';
+import {paintHero} from '../studio/hero-art.ts';
 import './world.css';
 
 export type View={update:(at:number,possible:number[],via?:number)=>void;rotate:(dir:number)=>void;dispose:()=>void};
@@ -23,14 +24,19 @@ export async function moon(page:HTMLElement, heroArt?:string){
       map.append(node('b',y?'Крыша':'Под столом'));
       for(let i=y*9;i<y*9+9;i++){
         if(!world.spec.nodes.some(n=>n.id===i)){map.append(node('span'));continue}
-        const b=button((i===state.at?'Я ':i===17?'☾ ':'')+(i+1),'quiet',()=>act(i));
+        const here = i === state.at;
+        const b=button((here ? (heroArt ? '' : 'Я ') : i===17 ? '☾ ' : '')+(i+1),'quiet',()=>act(i));
+        if (here && heroArt) {
+          paintHero(b,heroArt);
+          b.setAttribute('aria-label','Я на плитке '+(i+1));
+        }
         b.disabled=!legal(world,state).includes(i);b.classList.toggle('here',i===state.at);map.append(b);
       }
       scene.append(map);
     }
   }
   function fallback(){
-    view?.dispose();view=undefined;camera.replaceChildren(node('b',heroArt ? 'Плоская карта: вместо рисунка показано «Я».' : 'Карта двух этажей'));flat();
+    view?.dispose();view=undefined;camera.replaceChildren(node('b',heroArt ? 'Карта двух этажей с твоим героем' : 'Карта двух этажей'));flat();
   }
   function update(via?:number){
     const choices=legal(world,state);

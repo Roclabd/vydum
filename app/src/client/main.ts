@@ -1,3 +1,4 @@
+import { unconfirmedTrialFeature } from './v6/fallback-explanation.ts';
 import {missingPromise,walkRequest} from './v6/request.ts';
 import { clarificationMenu, isSpaceChoice, type ClarificationReply } from './v6/clarification.ts';
 import {specFromWords} from '../shared/mechanics/phrase.ts';
@@ -17,13 +18,20 @@ import {detailsCaption} from '../shared/details.ts';
 import {hushVoice,nickIcon,say,voiceToggle} from './names.ts';
 import '@fontsource-variable/montserrat';
 import { api, ApiError } from './api.ts';
+import { mountOfflineGame } from './offline-game.ts';
+import { aiRequestMs, blocksTemplate, cafeRequest, deliveryExample, ideaDeadlineMs as aiUiDeadlineMs, ideaRoute, withinDeadline } from './v6/idea-route.ts';
+import { rendererFor } from '../shared/v6/board.ts';
+import { aiDraftPath, aiPublicPath, getAiWorld, requestAiWorld, type AiWorldDraft, type AiWorldListing } from './v6/ai-world-api.ts';
+import { generationModes, mountGeneration, rememberIdea, type GenerationAccount } from './v6/generation.ts';
 import { drawPortrait, play } from './player.ts';
 import { listen, voiceAvailable, type Listening } from './voice.ts';
 import { sound as audioMixer } from './sound/runtime.ts';
 import { soundControls } from './sound/controls.ts';
+import { honestMenu } from './v6/honest-menu.ts';
+import { starterGallery } from './starter-gallery.ts';
+import { starterCardFromText } from '../shared/v6/starter-card-list.ts';
 import { ideaStarters, kidUiEnabled } from './kid-ui.ts';
 import { qrLink } from './share.ts';
-import { brandImage } from './brand.ts';
 import { button, icon, link, node, picture, type Picture } from './ui.ts';
 import { stageCount, stageHint, type Attempt } from '../shared/arcade.ts';
 import { settingsLabel, type Game, type Idea } from '../shared/game.ts';
@@ -31,8 +39,7 @@ import { parseV6, type GameV6 } from '../shared/v6/contract.ts';
 import { reasons } from './mix/reasons.ts';
 import type { AnyOption, UnsupportedWord } from '../shared/act/intent.ts';
 import type { ActPlan } from '../shared/act/index.ts';
-import type { MixMeta } from '../shared/stored.ts';
-import type { ActRecord } from '../shared/stored.ts';
+import { HERO_NAMES, parseStored, type MixMeta, type ActRecord } from '../shared/stored.ts';
 type ActDraft = AnyDraft & {game:ActRecord};
 type ActPublished = AnyPublished & {game:ActRecord};
 import type { V6Draft,V6Published,V6Listing,AnyDraft, AnyPublished, AnyListing, Draft, Published, MixDraft, MixPublished } from '../server/db.ts';
@@ -55,9 +62,22 @@ async function showMix(page:HTMLElement, item:MixDraft|MixPublished){
   if(page.isConnected)onLeave.push(mount(page,item,navigate));
 }
 
-type Session = { saveProfile?: string; journeys?:boolean; versions?:number[]; stt?: boolean; nickname: string | null; generator: 'local' | 'gigachat' | 'openai' | 'fable' };
+type Session = GenerationAccount & { aiWorld?: boolean; aiWorldArt?: boolean; quests?: boolean; aiWorldLibrary?: boolean; saveProfile?: string; journeys?:boolean; versions?:number[]; stt?: boolean; nickname: string | null; generator: 'local' | 'gigachat' | 'openai' | 'fable' };
 type Preset = Extract<Idea, { kind: 'preset' }>['preset'];
 type PlayableDraft = AnyDraft | V6Draft;
+type LocalCoverage = 'covered' | 'unverified';
+const localCoverage = (reply: object): LocalCoverage | undefined => {
+  const value = (reply as { localCoverage?: unknown }).localCoverage;
+  return value === 'covered' || value === 'unverified' ? value : undefined;
+};
+// The compose endpoint may return a saved game from this or an older engine.
+function isComposedDraft(reply: unknown): reply is PlayableDraft {
+  if (!reply || typeof reply !== 'object' || Array.isArray(reply) ||
+      !('id' in reply) || typeof reply.id !== 'string' || !reply.id.trim() || !('game' in reply)) return false;
+  const game = reply.game;
+  if (!game || typeof game !== 'object' || Array.isArray(game) || !('version' in game)) return false;
+  return game.version === 6 ? Boolean(parseV6(game)) : Boolean(parseStored(game));
+}
 function isV6(draft:PlayableDraft):draft is V6Draft { return draft.game.version===6 }
 const v6Path=(draft:V6Draft)=>draft.game.world.walk?'/lab?walk='+encodeURIComponent(draft.id):draftPath(draft.id)+'&v=6';
 type Generation = PlayableDraft | ClarificationReply | {inventChoices:AnyOption[];because:MixMeta['because'];unsupported:UnsupportedWord[];reason:string;replacementTopic?:string} | {mixChoices:MixPlan[]} | { choices: Preset[] };
@@ -76,8 +96,50 @@ const examples = {
 const exampleIds = ['wake', 'flower', 'quiet'] as const;
 let session: Session | undefined;
 let routeToken = 0;
+let ideaVisibilityEpoch = 0;
+document.addEventListener('visibilitychange', () => { ideaVisibilityEpoch++; });
 let onLeave: (() => void)[] = [];
 const victories = new Set<string>();
+// The hand-off contains no idea text and cannot label a different version.
+type TrialReason = 'no-model' | 'unverified' | 'unavailable' | 'timeout' | 'busy';
+function isProvenTrialTask(line: unknown): line is string {
+  return typeof line === 'string' && line.startsWith('Вместо всей идеи пока одно задание: ') && line.length <= 200;
+}
+type TrialReceipt = { reason: TrialReason; replacement: boolean; requested?: string };
+const templateDrafts = new WeakMap<V6Draft, TrialReceipt>();
+const latestTrialReceipt = 'vydum:trial-receipt:v1';
+function saveTrialReceipt(draft: V6Draft, trial: TrialReceipt, profile?: string) {
+  templateDrafts.set(draft, trial);
+  // One receipt per tab, no prompt or arbitrary provider content. Scope
+  // to the current account and draft so regular templates never inherit it.
+  if (!profile) return;
+  try { sessionStorage.setItem(latestTrialReceipt, JSON.stringify({ id: draft.id, profile, ...trial })); }
+  catch { /* The in-memory receipt still works when storage is disabled. */ }
+}
+function trialReceipt(draft: V6Draft, profile?: string): TrialReceipt | undefined {
+  const local = templateDrafts.get(draft);
+  if (local || !profile) return local;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(latestTrialReceipt) ?? 'null');
+    if (!saved || saved.id !== draft.id || saved.profile !== profile ||
+        typeof saved.reason !== 'string' || !Object.hasOwn(trialReasonText, saved.reason) || typeof saved.replacement !== 'boolean') return;
+    const requested = typeof saved.requested === 'string' &&
+      /^(?:заданный порядок действий|перемещение предмета по полю|сбор в указанном количестве \(\d{1,2}\))$/u.test(saved.requested)
+      ? saved.requested : undefined;
+    return {reason:saved.reason, replacement:saved.replacement, requested};
+  } catch { return; }
+}
+const trialReasonText: Record<TrialReason, string> = {
+  'no-model': 'ИИ сейчас недоступен.',
+  unverified: 'Не получилось проверить правило из твоей идеи.',
+  unavailable: 'Не получилось связаться с генератором.',
+  timeout: 'Генератор не успел собрать игру.',
+  busy: 'Генератор занят.',
+};
+type ReadyAi = { draft: AiWorldDraft; mountAiWorld: typeof import('./v6/ai-world-screen.ts')['mountAiWorld'] };
+// Старые платформенные игры не доказывают произвольную связку условий.
+// Не выдаём готовую карту за выполнение нового, явно названного правила.
+const explicitAiRule = /(?<![\p{L}\p{N}-])(?:если|когда|тогда|как\s+только|пока\s+не|(?:только|лишь)\s+после|после\s+того\s+как)(?![\p{L}\p{N}-])/iu;
 // Opt in on initial load. Never persist the switch, the snapshot, or the user's input.
 const demoMode = new URLSearchParams(location.search).get('demo') === 'on';
 let lastDemo: { profile: string; draftId: string; game: GameV6 } | undefined;
@@ -143,17 +205,19 @@ function resetPage() {
   return routeToken;
 }
 
-function navigate(path: string, value?: PlayableDraft, restart?: Restart, generationReady = false, demoProfile?: string) {
+function navigate(path: string, value?: PlayableDraft, restart?: Restart, generationReady = false, demoProfile?: string, readyAi?: ReadyAi, onGameOpened?: () => void) {
   if (location.pathname + location.search !== path) history.pushState(null, '', path);
   window.scrollTo(0, 0);
-  void render(value, restart, generationReady, demoProfile);
+  void render(value, restart, generationReady, demoProfile, readyAi, onGameOpened);
 }
 
 function shell(active?: 'create' | 'mine' | 'feed') {
   const header = node('header', undefined, 'app-header');
   const top = node('div', undefined, 'topbar');
   const brand = link('Выдум', '/', 'brand');
-  brand.prepend(brandImage());
+  const mark = node('img', undefined, 'brand-mark');
+  mark.src = '/assets/vydum-mark-v2.svg'; mark.alt = ''; mark.width = 32; mark.height = 32;
+  brand.prepend(mark);
   const nav = node('nav', undefined, 'nav');
   nav.setAttribute('aria-label', 'Разделы');
   const pages = [
@@ -201,7 +265,9 @@ function login(token: number) {
   const panel = node('section', undefined, 'login-panel');
   const heading = node('header');
   const title = node('h1');
-  title.append(brandImage(true, 'Выдум'));
+  const lockup = node('img', undefined, 'login-lockup');
+  lockup.src = '/assets/vydum-lockup-v2.svg'; lockup.alt = 'Выдум'; lockup.width = 698; lockup.height = 252;
+  title.append(lockup);
   heading.append(title, node('p', 'Придумай игру. Сыграй в неё'));
   const form = node('form');
   const prompt=node('h2','Выбери псевдоним');
@@ -246,7 +312,19 @@ function login(token: number) {
       const next=await api<Session>('/session',{body:{nickname:selected}});
       if(!current(token))return;
       if (lastDemo && next.saveProfile !== lastDemo.profile) lastDemo = undefined;
-      session={...session,...next};void render();
+      session={...session,aiQuota:undefined,legacyModes:undefined,...next};
+      // Старый POST сессии не возвращает возможности профиля.
+      if (session.versions?.includes(6) && !session.aiQuota) {
+        const profile = await api<Session>('/session').catch(() => undefined);
+        if (!current(token)) return;
+        if (profile && profile.saveProfile === session.saveProfile) {
+          session.aiQuota = profile.aiQuota;
+          session.aiWorld = profile.aiWorld;
+          session.aiWorldArt = profile.aiWorldArt;
+          session.aiWorldLibrary = profile.aiWorldLibrary;
+        }
+      }
+      void render();
     }catch(error){report.textContent=errorMessage(error);lock(false)}
   });
   void refresh();
@@ -257,11 +335,14 @@ function login(token: number) {
   root.append(illustration, panel);
 }
 
-function microphone(input: HTMLTextAreaElement, report: HTMLElement) {
+function microphone(input: HTMLTextAreaElement, report: HTMLElement, label = 'Голосом', creator = false) {
   const local = session?.stt === true;
   if (!voiceAvailable(local)) return;
   let recording: Listening | undefined;
-  const control = button('Голосом', 'outline mic', trigger => {
+  let lastVoice: { base: string; value: string } | undefined;
+  let writingVoice = false;
+  if (creator) input.addEventListener('input', () => { if (!writingVoice) lastVoice = undefined; });
+  const control = button(label, 'outline mic', trigger => {
     if (recording) {
       recording.stop();
       return;
@@ -277,8 +358,11 @@ function microphone(input: HTMLTextAreaElement, report: HTMLElement) {
     report.textContent = 'Слушаем…';
     try {
       const next = listen(text => {
-        input.value = (input.value.trim() ? input.value.trim() + ' ' + text : text).slice(0, input.maxLength);
-        input.dispatchEvent(new Event('input'));
+        const base = creator && lastVoice?.value === input.value ? lastVoice.base : input.value.trim();
+        input.value = (base ? base + ' ' + text : text).slice(0, input.maxLength);
+        if (creator) lastVoice = { base, value: input.value };
+        writingVoice = true;
+        try { input.dispatchEvent(new Event('input')); } finally { writingVoice = false; }
         if (kidUiEnabled()) {
           report.textContent = 'Фразу можно поправить перед запуском.';
           input.focus();
@@ -301,7 +385,7 @@ function microphone(input: HTMLTextAreaElement, report: HTMLElement) {
   return { control, cancel };
 }
 
-function submitArea(id: string, labelText: string, placeholder: string, message: string, rows = 3, kid = false) {
+function submitArea(id: string, labelText: string, placeholder: string, message: string, rows = 3, kid = false, create = false) {
   const label = node('label', labelText);
   label.htmlFor = id;
   const input = node('textarea');
@@ -312,18 +396,28 @@ function submitArea(id: string, labelText: string, placeholder: string, message:
   const report = reportLine(id + '-message');
   input.setAttribute('aria-describedby', report.id);
   const form = node('form', undefined, 'idea-form');
-  const voice = microphone(input, report);
+  const voice = microphone(input, report, create ? 'Сказать' : undefined, create);
   const actions = node('div', undefined, 'form-actions');
   const submit = button(message, 'primary', undefined, 'star');
-  const mic = voice?.control ?? (kid ? button('Голосом', 'outline mic', () => {
+  submit.id = id + '-submit';
+  const mic = voice?.control ?? (kid || create ? button(create ? 'Сказать' : 'Голосом', 'outline mic', () => {
     report.textContent = 'Микрофон недоступен. Напиши здесь.';
     input.focus();
   }, 'mic') : undefined);
   actions.append(submit);
-  if (mic) actions.append(mic);
+  if (mic) {
+    if (create) actions.prepend(mic);
+    else actions.append(mic);
+  }
   form.append(label, input, actions, report);
-  if (!kid) actions.before(report);
-  if (voice) {
+  if (!kid && !create) actions.before(report);
+  if (create) {
+    form.classList.add('creator-idea');
+    const privacy = node('p', 'Голос может уйти в интернет. Не называй имя и адрес.', 'input-note');
+    privacy.id = id + '-voice-note';
+    mic?.setAttribute('aria-describedby', privacy.id);
+    actions.after(privacy);
+  } else if (voice) {
     const privacy = node('p', kid ? 'Голос может уйти через интернет. Не называй имя и адрес.' :
       'Запись может обрабатываться облачным сервисом. Не называй имя и контакты. Можно писать текстом.', 'input-note');
     privacy.id = id + '-voice-note';
@@ -347,7 +441,7 @@ function submitArea(id: string, labelText: string, placeholder: string, message:
     if (mic) mic.disabled = disabled;
     if (disabled) voice?.cancel();
   }
-  return { form, input, report, read, disable };
+  return { form, input, report, submit, read, disable };
 }
 
 function exampleButton(preset: Preset, action: () => void) {
@@ -372,11 +466,53 @@ function creator(token: number) {
   hero.append(intro, picture('hero', 'hero-picture'));
   const layout = node('div', undefined, 'creator-layout');
   const editor = node('section', undefined, 'idea-paper');
+  const questMode = session?.quests === true && !!session.nickname;
   const idea = submitArea('game-idea', kid ? 'Во что хочешь сыграть?' : 'Твоя идея',
-    kid ? 'Я хочу быть… и…' : 'Кот летит на пицце и везёт торт Луне…', 'Сделать игру', 3, kid);
+    questMode ? 'Кто герой, где он и что хочет сделать?' :
+      kid ? 'Я хочу быть… и…' : 'Кот летит на пицце и везёт торт Луне…', 'Сделать игру', 3, kid, true);
+  // Only this tab and this signed-in profile can resume the unsent idea.
+  // Never include it in URLs, history state, or the game record.
+  const profile = session?.saveProfile;
+  const key = profile ? 'vydum.idea.v1.' + profile : undefined;
+  let ideaRevision = 0;
+  if (key) {
+    try { idea.input.value = (sessionStorage.getItem(key) ?? '').slice(0, idea.input.maxLength); } catch { /* Optional. */ }
+  }
+  idea.input.addEventListener('input', () => {
+    ideaRevision++;
+    if (key) try {
+      if (idea.input.value) sessionStorage.setItem(key, idea.input.value.slice(0, idea.input.maxLength));
+      else sessionStorage.removeItem(key);
+    } catch { /* The form works with storage blocked. */ }
+  });
+  const submittedIdeas = new WeakMap<AbortController, { value: string; revision: number; visibility: number }>();
+  function confirmOpen(run: AbortController) {
+    return confirmIdea(submittedIdeas.get(run));
+  }
+  function confirmIdea(snapshot?: { value: string; revision: number; visibility: number }) {
+    return () => {
+      if (!key || !snapshot?.value.trim() || session?.saveProfile !== profile || document.hidden ||
+        snapshot.revision !== ideaRevision || snapshot.visibility !== ideaVisibilityEpoch ||
+        snapshot.value !== idea.input.value) return;
+      try {
+        if (sessionStorage.getItem(key) === snapshot.value) sessionStorage.removeItem(key);
+      } catch { /* Optional. */ }
+    };
+  }
+  function savedOption(anchor: HTMLAnchorElement, run: AbortController) {
+    anchor.onclick = event => {
+      if (!current(token) || run.signal.aborted || generating || event.button || event.altKey ||
+        event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      navigate(anchor.pathname + anchor.search, undefined, undefined, false, undefined, undefined, confirmOpen(run));
+    };
+    return anchor;
+  }
   const generatorName = session?.generator === 'gigachat' ? 'GigaChat' : session?.generator === 'openai' ? 'OpenAI' : session?.generator === 'fable' ? 'Claude · FableAI' : '';
-  if (generatorName) {
-    const privacy = node('p', 'Идея может быть передана в ' + generatorName + '. Не указывай имя, телефон или адрес.', 'input-note');
+  if (generatorName || session?.aiWorld || questMode) {
+    const privacy = node('p', session?.aiWorld || questMode
+      ? 'Если игру собирает ИИ, идея передаётся сервису. Не пиши имя, телефон или адрес.'
+      : 'Идея может быть передана в ' + generatorName + '. Не указывай имя, телефон или адрес.', 'input-note');
     privacy.id = 'generation-note';
     idea.input.setAttribute('aria-describedby', idea.report.id + ' ' + privacy.id);
     idea.form.append(privacy);
@@ -424,6 +560,8 @@ function creator(token: number) {
     idea.input.rows=2;
     idea.form.append(arcade);
   }
+  const modes = !questMode && !session?.aiWorld && session?.versions?.includes(6) ? generationModes(session, idea.submit) : undefined;
+  if (modes) idea.form.querySelector('.form-actions')!.before(modes.element);
   editor.append(idea.form);
   const presets = node('section', undefined, 'presets');
   const presetTitle = node('h2', 'Или возьми готовую идею');
@@ -437,7 +575,33 @@ function creator(token: number) {
     idea.input.dispatchEvent(new Event('input'));
     idea.input.focus();
   };
-  const starters = ideaStarters(fillIdea);
+  const hints = session?.aiWorld === true && session.nickname ? node('div', undefined, 'idea-hints') : undefined;
+  if (hints) {
+    const examples = [
+      ['🦊 Лисёнок', 'Когда лисёнок зажигает три фонаря, мост появляется сам'],
+      ['🐝 Пчела', 'Пчела несёт нектар в улей, но под дождём летать нельзя'],
+    ];
+    hints.setAttribute('role', 'group');
+    hints.setAttribute('aria-label', 'Примеры идей');
+    hints.append(node('span', 'Идеи:'));
+    for (const [label, text] of examples) {
+      const chip = button(label, 'outline', () => fillIdea(text));
+      chip.setAttribute('aria-label', 'Подставить идею: ' + text);
+      hints.append(chip);
+    }
+    // Let children switch examples, but don't overwrite their own draft.
+    const refresh = () => {
+      hints.hidden = !!idea.input.value.trim() && !examples.some(([, text]) => text === idea.input.value);
+    };
+    idea.input.addEventListener('input', refresh);
+    refresh();
+    idea.input.after(hints);
+  }
+  const starters = starterGallery({ v6: !!session?.versions?.includes(6), spaces: !!(enabled && session?.journeys),
+    choose: id => void openAnswer(id), flat: () => navigate('/lab?starter=flat'),
+    launch: card => { fillIdea(card.text); idea.form.requestSubmit(); } });
+  const galleryTitle = starters.querySelector('h2');
+  if (galleryTitle) galleryTitle.textContent = 'Готовые игры';
   presets.append(presetTitle, list);
   layout.append(editor, presets);
   page.append(hero, layout);
@@ -448,7 +612,7 @@ function creator(token: number) {
     });
     presets.append(sample);
     const delivery=button(session?.versions?.includes(6)?'Доставка мороженого':'Доставка мороженого · проба','quiet',()=>{
-      idea.input.value='Дракон развозит мороженое между островами и замораживает воду, когда съедает порцию';
+      idea.input.value = deliveryExample;
       idea.input.dispatchEvent(new Event('input'));
       idea.form.requestSubmit();
     });
@@ -511,10 +675,10 @@ function creator(token: number) {
       if (child !== idea.form) secondary.append(child);
     }
     more.append(node('summary', 'Ещё'), secondary);
-    secondary.append(presets);
+    secondary.append(ideaStarters(fillIdea), presets);
     options.hidden = true;
     editor.append(starters, options, more);
-  }
+  } else { editor.append(starters); }
   function showChoices() {
     if (!kid) return;
     options.append(presetTitle, list);
@@ -523,6 +687,12 @@ function creator(token: number) {
 
   let generating = false;
   let pending: AbortController | undefined;
+  const questHost = node('div');
+  let closeOffline: (() => void) | undefined;
+  onLeave.push(() => closeOffline?.());
+  let startedAt = 0;
+  let expiresAt = 0;
+  let aiDeadline: AbortSignal | undefined;
   let waiting = 0;
   let replayCheck: AbortController | undefined;
   let disposeReplay: (() => void) | undefined;
@@ -546,8 +716,8 @@ function creator(token: number) {
     });
   }
 
-  function openGeneratedV6(draft: V6Draft) {
-    navigate(v6Path(draft), draft, undefined, true, demoMode ? session?.saveProfile : undefined);
+  function openGeneratedV6(draft: V6Draft, opened?: () => void) {
+    navigate(v6Path(draft), draft, undefined, true, demoMode ? session?.saveProfile : undefined, undefined, opened);
   }
 
   function closeDemoReplay(focus: boolean) {
@@ -618,27 +788,36 @@ function creator(token: number) {
     if (!pending) return;
     pending.abort();
     stopGeneration(pending);
+    delete idea.report.dataset.aiWorld;
     idea.report.textContent = 'Сборка отменена. Твоя идея здесь.';
     idea.input.focus();
   });
   cancel.hidden = true;
-  if (kid || demoMode) idea.form.querySelector('.form-actions')!.append(cancel);
+  if (kid || demoMode || session?.aiWorld) idea.form.querySelector('.form-actions')!.append(cancel);
   onLeave.push(() => { pending?.abort(); clearTimeout(waiting); clearTimeout(waitingCue); });
 
-  function startGeneration(progress: string) {
+  function startGeneration(progress: string, bounded = false) {
     const run = new AbortController();
     pending = run;
+    submittedIdeas.set(run, { value: idea.input.value, revision: ideaRevision, visibility: ideaVisibilityEpoch });
+    startedAt = performance.now();
+    expiresAt = Date.now() + aiUiDeadlineMs;
+    aiDeadline = bounded || session?.aiWorld ? AbortSignal.timeout(aiUiDeadlineMs) : undefined;
+    questHost.inert = true;
     generating = true;
     replayCheck?.abort();
     replayStatus.textContent = '';
     replayButton.disabled = true;
     recovery.hidden = true;
     idea.disable(true);
+    if (hints) hints.inert = true;
+    if (modes) modes.element.inert = true;
     arcade.disabled = true;
     if (kid) {
       starters.inert = more.inert = options.inert = true;
     }
-    if (kid || demoMode) cancel.hidden = false;
+    if (kid || demoMode || session?.aiWorld) cancel.hidden = false;
+    delete idea.report.dataset.aiWorld;
     idea.report.textContent = demoMode ? 'Запрашиваем игру…' : progress;
     if (demoMode) waiting = window.setTimeout(() => {
       if (accepts(run)) idea.report.textContent = 'Ждём ответ сервера. Можно отменить.';
@@ -656,13 +835,103 @@ function creator(token: number) {
     clearTimeout(waiting);
     replayButton.disabled = false;
     pending = undefined;
+    aiDeadline = undefined;
+    questHost.inert = false;
     generating = false;
     idea.disable(false);
+    if (hints) hints.inert = false;
+    if (modes) modes.element.inert = false;
     arcade.disabled = false;
     starters.inert = more.inert = options.inert = false;
     cancel.hidden = true;
     editor.classList.remove('assembling', 'sp-loading');
     for (const control of list.querySelectorAll('button')) control.disabled = false;
+  }
+
+  const generationSignal = (run: AbortController) => aiDeadline
+    ? AbortSignal.any([run.signal, aiDeadline]) : run.signal;
+
+  // A server coverage verdict overrides legacy client heuristics. Old servers
+  // and routes without a verdict (for example 3D spaces) keep their old path.
+  function legacyDraftNeedsAi(text: string, result: PlayableDraft) {
+    if (isV6(result)) return result.generated?.source === 'draft';
+    const game = result.game;
+    // Some old drafts have no coverage verdict but name exactly what did not
+    // survive. Do not silently accept the substitute or parse UI prose.
+    return explicitAiRule.test(text) || ((game.version === 2 || game.version === 4) &&
+      game.because?.some(reason => reason.part === 'missing' || reason.part === 'unsupported') === true);
+  }
+  function needsAi(text: string, result: object, legacy: boolean) {
+    if (!session?.aiWorld || starterCardFromText(text)) return false;
+    const coverage = localCoverage(result);
+    return coverage === 'unverified' || (coverage === undefined && legacy);
+  }
+  // Never send a rejected/moderated request or an exact authored card to a second generator.
+  async function tryAiWorld(text: string, run: AbortController, showLocal: (reason?: TrialReason) => void | Promise<void>, primary = false) {
+    if (!session?.aiWorld || starterCardFromText(text)) { await showLocal(); return; }
+    clearTimeout(waiting);
+    idea.report.dataset.aiWorld = 'waiting';
+    idea.report.textContent = 'Придумываем карту и проверяем, можно ли выиграть…';
+    waiting = window.setTimeout(() => {
+      if (accepts(run) && idea.report.dataset.aiWorld === 'waiting')
+        idea.report.textContent = 'Ещё немного… Твоя идея на месте.';
+    }, 5_000);
+    const focusReport = () => {
+      idea.report.tabIndex = -1;
+      idea.report.focus({ preventScroll: true });
+      idea.report.scrollIntoView({ block: 'center' });
+    };
+    async function failed(message: string, offerExample = true, reason: TrialReason = 'unavailable') {
+      await showLocal(reason);
+      if (primary || !accepts(run)) return;
+      if (kid && !options.hidden) idea.form.after(options);
+      recovery.hidden = !offerExample || (kid && !options.hidden);
+      idea.report.textContent = message + ' Твоя идея осталась в поле.';
+      idea.report.dataset.aiWorld = 'failed';
+      focusReport();
+    }
+    // AbortSignal.timeout counts active time. A suspended tab may resume after
+    // the wall deadline, before the timeout event has had a chance to run.
+    const limit = primary ? aiRequestMs : aiUiDeadlineMs;
+    const expired = () => aiDeadline?.aborted || Date.now() >= expiresAt - (aiUiDeadlineMs - limit) ||
+      performance.now() - startedAt >= limit;
+    const loading = new AbortController();
+    try {
+      if (expired()) return await failed('Собрать игру вовремя не получилось.', true, 'timeout');
+      const signal = AbortSignal.any([generationSignal(run), loading.signal, AbortSignal.timeout(limit)]);
+      const [draft, { mountAiWorld }] = await withinDeadline(signal, () =>
+        Promise.all([requestAiWorld(text, signal), import('./v6/ai-world-screen.ts')]));
+      if (!accepts(run)) return;
+      if (expired()) return await failed('Собрать игру вовремя не получилось.', true, 'timeout');
+      navigate(aiDraftPath(draft.id), undefined, undefined, true, undefined, { draft, mountAiWorld }, confirmOpen(run));
+    } catch (error) {
+      if (!accepts(run)) return;
+      if (blocksTemplate(error)) {
+        reportRejection(error);
+        focusReport();
+        return;
+      }
+      if (expired() || error instanceof ApiError && error.status === 504)
+        return await failed('Собрать игру вовремя не получилось.', true, 'timeout');
+      await failed(error instanceof ApiError && error.status === 429
+        ? 'Сейчас собираем другие игры. Попробуй чуть позже или выбери готовую.'
+        : 'Эту игру пока не удалось собрать. Можно выбрать готовую.', true,
+        error instanceof ApiError && error.status === 429 ? 'busy' :
+        error instanceof ApiError && error.code === 'ai_world_unverified' ? 'unverified' : 'unavailable');
+    } finally {
+      loading.abort();
+      if (accepts(run) && idea.report.dataset.aiWorld === 'waiting') delete idea.report.dataset.aiWorld;
+    }
+  }
+
+  function showLocalDraft(draft: PlayableDraft, text: string, run: AbortController) {
+    const path = isV6(draft) ? v6Path(draft) : draftPath(draft.id);
+    if (isV6(draft)) rememberIdea(draft, text);
+    showChoices();
+    presetTitle.textContent = 'Что попробуем вместо этого?';
+    list.replaceChildren(node('p', 'Эта игра похожа. Твоё правило может не сработать.', 'input-note'),
+      savedOption(link('Открыть пробную игру', path, 'button primary'), run));
+    presetTitle.focus();
   }
 
   function showExamples(presetsToShow: readonly Preset[]) {
@@ -686,9 +955,9 @@ function creator(token: number) {
         throw Error('Этот вариант пока не открылся. Выбери другой или поправь идею.');
       }
       if (space) { navigate('/lab?space=' + encodeURIComponent(result.id)); return; }
-      if (!('game' in result) || !result.game) throw Error('Не удалось открыть выбранную игру.');
-      if (isV6(result)) openGeneratedV6(result);
-      else navigate(draftPath(result.id), result);
+      if (!isComposedDraft(result)) throw Error('Не удалось открыть выбранную игру.');
+      if (isV6(result)) openGeneratedV6(result, confirmOpen(run));
+      else navigate(draftPath(result.id), result, undefined, false, undefined, undefined, confirmOpen(run));
     } catch (error) {
       if (accepts(run)) showGenerationError(error);
     } finally {
@@ -696,7 +965,15 @@ function creator(token: number) {
     }
   }
 
-  function showClarification(reply: ClarificationReply) {
+  function showClarification(reply: ClarificationReply | {refine: string}) {
+    if ('refine' in reply) {
+      list.replaceChildren();
+      presetTitle.textContent = '';
+      if (kid) options.hidden = true;
+      idea.report.textContent = reply.refine;
+      idea.input.focus();
+      return;
+    }
     const menu = clarificationMenu(reply.clarify);
     if (!menu) {
       idea.report.textContent = 'Не удалось прочитать варианты. Попробуй уточнить свою идею.';
@@ -718,67 +995,99 @@ function creator(token: number) {
     const question=!kid&&source.kind==='invent'?askWhileCreating(idea.report):undefined;
     if(question)onLeave.push(question.finish);
     try {
-      const result = await api<Generation>('/generate', { body: source, signal: run.signal });
+      const canUseAi = !!session?.aiWorld && (source.kind === 'invent' || source.kind === 'mix');
+      const result = await api<Generation>('/generate', { body: source, signal: canUseAi ? generationSignal(run) : run.signal });
       if (!accepts(run)) return;
-      if ('inventChoices' in result) {
-        const {HERO_NAMES}=await import('../shared/stored.ts');
-        if(!accepts(run))return;
-        showChoices();
-        const word = result.unsupported[0]?.word?.trim() || result.replacementTopic?.trim();
-        idea.report.textContent=word?'Так пока не умею. Выбери замену.':result.reason==='hero'?'Выбери героя и игру.':'Выбери, что будет делать герой.';
-        presetTitle.textContent=word?'Что попробуем вместо этого?':'Два близких варианта';
-        const variants = [...result.inventChoices];
-        if(variants.length===1 && result.reason==='hero'){
-          const first=variants[0];
-          variants.push(first.family==='act'
-            ? {family:'act',title:first.title,plan:{...first.plan,hero:'rabbit'}}
-            : {family:'mix',title:first.title,plan:{...first.plan,hero:'rabbit'}});
-        }
-        list.replaceChildren(...variants.slice(0,2).map(o=>{
-          const title=o.family==='mix'?[o.title,...o.plan.properties.map(k=>names[k])].join(' · '):o.title;
-          const hero=result.reason==='hero'?HERO_NAMES[o.plan.hero]+' · ':'';
-          const label = word ? 'Вместо «'+word+'» сделаем «'+hero+title+'»' : hero+title;
-          return button(label,'interpret',()=>void generate(o.family==='act'?{kind:'act-plan',plan:o.plan}:{kind:'mix-plan',plan:o.plan}),'play');
-        }));
-        presetTitle.focus();return;
-      }
-      if ('mixChoices' in result) {
-        showChoices();
-        idea.report.textContent='Выбери, как сыграть';
-        presetTitle.textContent='Два близких варианта';
-        list.replaceChildren(...result.mixChoices.map(plan=>{
-          const title=MODE_TITLES[plan.mode];
-          const rule=title[plan.law===lawPair[plan.mode][0]?1:2];
-          return button([title[0],rule,...plan.properties.map(k=>names[k])].join(' · '),'quiet',()=>void generate({kind:'mix-plan',plan}));
-        }));
-        presetTitle.focus();return;
-      }
-      if ('choices' in result) {
-        showChoices();
-        idea.report.textContent = '';
-        presetTitle.textContent = 'Выбери, что ближе к твоей идее';
-        showExamples(result.choices);
-        presetTitle.focus();
+      modes?.accept(result);
+      const covered = canUseAi && localCoverage(result) === 'covered';
+      const menu = source.kind === 'invent' && !covered &&
+        honestMenu(source.text, result, !!session?.versions?.includes(6));
+      const showLocal = () => showGeneration(result, menu);
+      if (canUseAi && 'text' in source && source.text && 'game' in result &&
+          needsAi(source.text, result, legacyDraftNeedsAi(source.text, result))) {
+        const text = source.text;
+        await tryAiWorld(text, run, () => showLocalDraft(result, text, run));
         return;
       }
-      if ('clarify' in result) return showClarification(result);
-      if (kid) idea.report.textContent = 'Игра собрана. Открываем поле…';
-      if(isV6(result)){openGeneratedV6(result);return}
-      const answers=question?.finish();
-      if(answers && result.game.version!==1&&result.game.version!==5){
-        try {
-          const saved=await applyAnswers(result,answers);
-          if(accepts(run))navigate(draftPath(saved.id),saved,undefined,true);
-        } catch {
-          if(!accepts(run))return;
-          idea.report.replaceChildren(node('span','Не удалось добавить детали. '),link('Открыть сохранённую игру',draftPath(result.id)));
-          audioMixer.cue('error');
-        }
+      if (canUseAi && 'text' in source && source.text && needsAi(source.text, result, !!menu || !('id' in result))) {
+        await tryAiWorld(source.text, run, showLocal);
         return;
       }
-      navigate(draftPath(result.id), result, undefined, true);
+      await showGeneration(result, menu, true);
+
+      async function showGeneration(result: Generation, fallback: ReturnType<typeof honestMenu> | false, canNavigate = false) {
+        if (fallback) return showClarification(fallback);
+        if ('inventChoices' in result) {
+          showChoices();
+          const word = result.unsupported[0]?.word?.trim() || result.replacementTopic?.trim();
+          idea.report.textContent=word?'Так пока не умею. Выбери замену.':result.reason==='hero'?'Выбери героя и игру.':'Выбери действие.';
+          presetTitle.textContent=word?'Что попробуем вместо этого?':'Что будет делать герой?';
+          const variants = [...result.inventChoices];
+          if(variants.length===1 && result.reason==='hero'){
+            const first=variants[0];
+            variants.push(first.family==='act'
+              ? {family:'act',title:first.title,plan:{...first.plan,hero:'rabbit'}}
+              : {family:'mix',title:first.title,plan:{...first.plan,hero:'rabbit'}});
+          }
+          list.replaceChildren(...variants.slice(0,2).map(o=>{
+            const title = o.family === 'mix' ? [
+              o.plan.mode === 'walk' && o.plan.law === 'step' ? 'Шагать за звёздами' : o.title,
+              ...o.plan.properties.map(k=>names[k]),
+            ].join(' · ') : o.title;
+            const hero = !word || result.reason === 'hero' ? HERO_NAMES[o.plan.hero] + ' · ' : '';
+            const label = word ? 'Вместо «'+word+'» сделаем «'+hero+title+'»' : hero+title;
+            return button(label,'interpret',()=>void generate(o.family==='act'?{kind:'act-plan',plan:o.plan}:{kind:'mix-plan',plan:o.plan}),'play');
+          }));
+          presetTitle.focus();return;
+        }
+        if ('mixChoices' in result) {
+          showChoices();
+          idea.report.textContent='Выбери, как сыграть';
+          presetTitle.textContent='Два близких варианта';
+          list.replaceChildren(...result.mixChoices.map(plan=>{
+            const title=MODE_TITLES[plan.mode];
+            const rule=title[plan.law===lawPair[plan.mode][0]?1:2];
+            return button([title[0],rule,...plan.properties.map(k=>names[k])].join(' · '),'quiet',()=>void generate({kind:'mix-plan',plan}));
+          }));
+          presetTitle.focus();return;
+        }
+        if ('choices' in result) {
+          showChoices();
+          idea.report.textContent = '';
+          presetTitle.textContent = 'Выбери, что ближе к твоей идее';
+          showExamples(result.choices);
+          presetTitle.focus();
+          return;
+        }
+        if ('clarify' in result) return showClarification(result);
+        if (!canNavigate) return;
+        const opened = 'text' in source && source.text.trim() === idea.input.value.trim() ? confirmOpen(run) : undefined;
+        if (kid) idea.report.textContent = 'Игра собрана. Открываем поле…';
+        if (isV6(result)) {
+          if ('text' in source && typeof source.text === 'string') rememberIdea(result, source.text);
+          openGeneratedV6(result, opened); return;
+        }
+        const answers=question?.finish();
+        if(answers && result.game.version!==1&&result.game.version!==5){
+          try {
+            const saved=await applyAnswers(result,answers);
+            if(accepts(run))navigate(draftPath(saved.id),saved,undefined,true,undefined,undefined,opened);
+          } catch {
+            if(!accepts(run))return;
+            idea.report.replaceChildren(node('span','Не удалось добавить детали. '),savedOption(link('Открыть сохранённую игру',draftPath(result.id)), run));
+            audioMixer.cue('error');
+          }
+          return;
+        }
+        navigate(draftPath(result.id), result, undefined, true, undefined, undefined, opened);
+      }
     } catch (error) {
-      if (accepts(run)) {showGenerationError(error, source.kind !== 'preset');audioMixer.cue('error')}
+      if (accepts(run)) {
+        const typed = source.kind === 'invent' || source.kind === 'mix';
+        if (typed && aiDeadline?.aborted) showGenerationError(new ApiError(504, 'Собрать игру вовремя не получилось.'));
+        else showGenerationError(error, source.kind !== 'preset');
+        audioMixer.cue('error');
+      }
     } finally {
       question?.finish();
       if (current(token)) stopGeneration(run);
@@ -790,55 +1099,190 @@ function creator(token: number) {
     const run=startGeneration(kid?'Собираем мир по твоей идее…':'Собираем рельеф и проверяем задания…');
     editor.classList.add('sp-loading');
     try {
-      const result = await api<{id:string}|ClarificationReply>('/spaces',{body:{text},signal:run.signal});
+      const result = await api<{id:string}|ClarificationReply>('/spaces',{body:{text},signal:generationSignal(run)});
       if (!accepts(run)) return;
-      if ('clarify' in result) return showClarification(result);
+      if ('clarify' in result) return await tryAiWorld(text, run, () =>
+        showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result));
       if(kid)idea.report.textContent="Мир собран. Открываем игру…";
       navigate('/lab?space='+result.id);
     }catch(error){
-      if(accepts(run)){showGenerationError(error);audioMixer.cue('error')}
+      if (accepts(run)) {
+        showGenerationError(aiDeadline?.aborted ? new ApiError(504, 'Собрать игру вовремя не получилось.') : error);
+        audioMixer.cue('error');
+      }
     }finally{
       if(current(token))stopGeneration(run);
     }
   }
+  function reportRejection(error: unknown) {
+    if (error instanceof ApiError && error.status === 422) {
+      idea.input.setAttribute('aria-invalid', 'true');
+      idea.report.textContent = error.code === 'out_of_scope'
+        ? 'Опиши игру: кто герой и что он делает?'
+        : 'Попробуй описать игру без личных данных и неподходящих слов.';
+    } else idea.report.textContent = 'Не удалось проверить вход. Обнови страницу и войди снова.';
+    idea.report.dataset.aiWorld = 'failed';
+  }
+
+  function offlineTemplate(cafe: boolean) {
+    const host = node('div');
+    host.dataset.generationSource = 'offline';
+    const dispose = mountOfflineGame(host, () => {
+      closeOffline?.();
+      layout.hidden = hero.hidden = false;
+      idea.input.focus();
+      audioMixer.setWorld('menu');
+    }, cafe);
+    closeOffline = () => { dispose(); host.remove(); closeOffline = undefined; };
+    layout.hidden = hero.hidden = true;
+    idea.report.textContent = 'Идея на месте. Можно попробовать ещё раз.';
+    page.append(host);
+    window.scrollTo(0, 0);
+    host.querySelector<HTMLButtonElement>('button.primary')?.focus({ preventScroll: true });
+  }
+
+  async function singleGame(text: string, route: 'single' | 'template' | 'cafe') {
+    const run = startGeneration('Собираем твою игру…', true);
+    const cafe = route === 'cafe';
+    async function template(reason: TrialReason = 'no-model') {
+      if (!accepts(run)) return;
+      clearTimeout(waiting);
+      delete idea.report.dataset.aiWorld;
+      idea.report.textContent = cafe ? 'Открываем кафе…' : 'Открываем игру по шаблону…';
+      const signal = generationSignal(run);
+      const expired = () => signal.aborted || Date.now() >= expiresAt || performance.now() - startedAt >= aiUiDeadlineMs;
+      if (expired() || !navigator.onLine) return offlineTemplate(cafe);
+      try {
+        // draft is local-only. The proven café must use its original full recipe instead.
+        const body = cafe ? cafeRequest(text) : { text, generationMode: 'draft' };
+        const result = await withinDeadline(signal, () => api<unknown>('/v6/compose', { body, signal }));
+        if (!accepts(run)) return;
+        if (!cafe && !expired() && result && typeof result === 'object' && 'clarify' in result && clarificationMenu(result.clarify)) {
+          showClarification(result as ClarificationReply);
+          return;
+        }
+        if (expired() || !isComposedDraft(result) || !isV6(result) ||
+            cafe && !demoCafe(result.game)) return offlineTemplate(cafe);
+        // Keep the idea until the renderer chunk, too, fits in this request's wall time.
+        const renderer = rendererFor(result.game);
+        if (!renderer) return offlineTemplate(cafe);
+        await withinDeadline(signal, () => Promise.all([
+          import('./v6/walk.ts'),
+          renderer === 'turn' ? import('./v6/puzzle.ts') : renderer === 'mail' ? import('./v6/mail.ts') :
+            renderer === 'rain' ? import('./v6/index.ts') : renderer !== 'walk' ? import('./v6/board.ts') : undefined,
+        ]));
+        if (!accepts(run)) return;
+        if (expired()) return offlineTemplate(cafe);
+        if (!cafe) {
+          const task = result.generated?.source === 'draft' ? result.generated.changed?.find(isProvenTrialTask) : undefined;
+          saveTrialReceipt(result, { reason, replacement: localCoverage(result) === 'unverified',
+            requested: unconfirmedTrialFeature(text, task) }, session?.saveProfile);
+        }
+        openGeneratedV6(result, cafe ? confirmOpen(run) : undefined);
+      } catch (error) {
+        if (!accepts(run)) return;
+        if (blocksTemplate(error)) return reportRejection(error);
+        offlineTemplate(cafe);
+      }
+    }
+    try {
+      if (route === 'single' && navigator.onLine) await tryAiWorld(text, run, template, true);
+      else await template();
+    } finally {
+      if (current(token)) stopGeneration(run);
+    }
+  }
+
+  if (questMode || session?.aiWorld) idea.input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !generating) idea.form.requestSubmit(idea.submit);
+  });
   idea.form.addEventListener('submit', event => {
     event.preventDefault();
-    if(generating)return;
+    if (generating || closeOffline || questHost.querySelector('[aria-busy="true"]')) return;
     const text = idea.read();
+    if (!text) return;
+    // Typed and dictated ideas go through one game. Only the picker creates a quest.
+    const route = ideaRoute(text, session);
+    if (route !== 'catalogue') {
+      if (text.length < 2) { idea.report.textContent = 'Напиши или скажи пару слов.'; return; }
+      void singleGame(text, route);
+      return;
+    }
+    const generationMode = modes?.mode;
     const scene = text && session?.versions?.includes(6) && puzzleMatches(text).some(p => preferPuzzle(p.id, text));
     const deliveryTheme=text&&themeFor(text);
     const wish=text&&session?.versions?.includes(6)&&walkRequest(text,!!deliveryTheme);
     const walkSpec=text&&session?.versions?.includes(6)?specFromWords(text):undefined;
     const iceBridge=walkSpec?.action==='build'&&walkSpec.rules.some(rule=>rule==='freeze'||rule==='melt-in-sun');
     const frozenDelivery=text && deliveryTheme==='cafe'&&/замороз|замораж|тает/i.test(text)&&/достав|разво[зж]|отво[зж]|курьер/i.test(text);
-    if (text && enabled && session?.journeys && (activityForIdea(text)||wantsSpace(text)) && !frozenDelivery && !iceBridge && !scene) {
+    if (text && (!generationMode || generationMode === 'draft' && starterCardFromText(text)?.dimension === '3d') && enabled && session?.journeys && (activityForIdea(text)||wantsSpace(text)) && !frozenDelivery && !iceBridge && !scene) {
       void createSpace(text);
       return;
     }
     if(text&&session?.versions?.includes(6)&&
-      (scene||wish||iceBridge||(kid&&walkSpec?.action==='herd')||deliveryTheme||(/дракон/i.test(text)&&/готов|кафе|мост|стаю|стаей|стая|пастух/i.test(text)&&!/не (хочу |надо )?(стро|готов|вест)/i.test(text)))){
+      (generationMode||scene||wish||iceBridge||(kid&&walkSpec?.action==='herd')||deliveryTheme||(/дракон/i.test(text)&&/готов|кафе|мост|стаю|стаей|стая|пастух/i.test(text)&&!/не (хочу |надо )?(стро|готов|вест)/i.test(text)))){
       const run=startGeneration(kid?'Собираем правила и карту…':'Проверяем маршрут…');
-      void api<PlayableDraft|ClarificationReply>('/v6/compose',{body:{text},signal:run.signal}).then(result=>{
+      const body = generationMode ? { text, generationMode } : { text };
+      void api<unknown>('/v6/compose',{body,signal:generationSignal(run)}).then(async result=>{
         if(!accepts(run))return;
-        if ('clarify' in result) return showClarification(result);
-        if (!isV6(result)) { navigate(draftPath(result.id), result, undefined, true); return; }
+        if (!result || typeof result !== 'object' || Array.isArray(result) ||
+            !('clarify' in result) && !isComposedDraft(result)) {
+          throw new ApiError(502, 'Не удалось прочитать ответ игры. Попробуй ещё раз.');
+        }
+        modes?.accept(result);
+        if ('clarify' in result) {
+          const showLocal = () => showClarification(honestMenu(text, result, !!session?.versions?.includes(6)) ?? result);
+          return needsAi(text, result, true) ? tryAiWorld(text, run, showLocal) : showLocal();
+        }
+        if (needsAi(text, result, legacyDraftNeedsAi(text, result)))
+          return tryAiWorld(text, run, () => showLocalDraft(result, text, run));
+        if (!isV6(result)) {
+          navigate(draftPath(result.id), result, undefined, true, undefined, undefined, confirmOpen(run));
+          return;
+        }
+        rememberIdea(result, text);
         const path=v6Path(result);
-        if (!result.game.world.walk) { navigate(path, result, undefined, true); return; }
-        const missing=wish?missingPromise(wish,result.game):'';
-        if(missing){
+        if (!result.game.world.walk) { navigate(path, result, undefined, true, undefined, undefined, confirmOpen(run)); return; }
+        const covered = session?.aiWorld && localCoverage(result) === 'covered';
+        const missing=!covered && wish && !('generated' in result) ? missingPromise(wish,result.game):'';
+        if(missing) return tryAiWorld(text, run, () => {
           showChoices();
           idea.report.textContent=missing;
           presetTitle.textContent='Выбери, как сыграть';
           const alternative = wish && wish.action === 'build'
             ? { id: 'action:frozen-cafe', label: 'Дракон готовит мороженое и замораживает воду' }
             : { id: 'action:build', label: 'Дракон строит мосты' };
-          list.replaceChildren(link(result.game.presentation.title, path, 'button primary'),
+          list.replaceChildren(savedOption(link(result.game.presentation.title, path, 'button primary'), run),
             button(alternative.label, 'quiet', () => void openAnswer(alternative.id)));
-          presetTitle.focus();return;
-        }
+          presetTitle.focus();
+        });
         if (kid || demoMode) idea.report.textContent = 'Игра получена. Открываем карту…';
-        openGeneratedV6(result);
-      }).catch(e=>{if(accepts(run)){showGenerationError(e);audioMixer.cue('error')}}).finally(()=>{
+        openGeneratedV6(result, confirmOpen(run));
+      }).catch(e=>{
+        if (!accepts(run)) return;
+        // На старом сервере строгая схема отклоняет лишнее поле до создания игры.
+        // Не повторяем запрос без явного выбора, в том числе при сетевом сбое.
+        if (generationMode && modes && text.length <= 280 &&
+            e instanceof ApiError && e.status === 422 && e.code === 'invalid_input') {
+          modes.unavailable();
+          showChoices();
+          idea.report.textContent = 'Здесь ИИ пока недоступен. Можно сыграть в быструю игру.';
+          presetTitle.textContent = 'Попробовать обычный режим?';
+          list.replaceChildren(button('Попробовать без выбора режима', 'primary', () => {
+            if (generating) return;
+            list.replaceChildren();
+            if (kid) options.hidden = true;
+            idea.form.requestSubmit();
+          }));
+          presetTitle.focus();
+          return;
+        }
+        showGenerationError(aiDeadline?.aborted ? new ApiError(504, 'Собрать игру вовремя не получилось.') : e);
+        audioMixer.cue('error');
+      }).finally(()=>{
         if(current(token))stopGeneration(run);
       });
       return;
@@ -863,6 +1307,7 @@ function creator(token: number) {
     if (kid && !options.hidden) {
       presets.prepend(presetTitle, list);
       options.hidden = true;
+      if (options.previousElementSibling !== starters) starters.after(options);
     }
     if (presetTitle.textContent !== 'Или возьми готовую идею') {
       presetTitle.textContent = 'Или возьми готовую идею';
@@ -870,6 +1315,20 @@ function creator(token: number) {
     }
   });
   showExamples(exampleIds);
+  if (questMode) {
+    idea.form.after(questHost);
+    const lifetime = new AbortController();
+    onLeave.push(() => lifetime.abort());
+    void import('./v6/quest-creator.ts').then(({ mountQuestCreator }) => {
+      if (!current(token) || lifetime.signal.aborted) return;
+      return mountQuestCreator({
+        host: questHost, input: idea.input, signal: lifetime.signal,
+        navigate: (path, opened) => {
+          if (current(token) && !lifetime.signal.aborted) navigate(path, undefined, undefined, true, undefined, undefined, opened);
+        },
+      });
+    }).catch(() => undefined);
+  }
 }
 
 function gamePicture(game: Pick<Game, 'goal' | 'theme'>): Picture {
@@ -934,6 +1393,40 @@ async function library(kind: 'mine' | 'feed', token: number) {
   page.append(content);
   try {
     const cards = node('div', undefined, 'games-grid');
+    const aiCards = kind === 'mine' && (session?.aiWorldLibrary || session?.aiWorld) ? addAiCards() : undefined;
+    const questCards = kind === 'mine' && session?.nickname && session.quests ? ownQuestCards() : undefined;
+    async function ownQuestCards() {
+      const request = new AbortController();
+      onLeave.push(() => request.abort());
+      try {
+        const { getOwnedQuests } = await import('./v6/quest-owned.ts');
+        if (request.signal.aborted) return;
+        const owned = await getOwnedQuests(request.signal);
+        if (!current(token) || !owned.length) return;
+        const section = node('section', undefined, 'content');
+        section.setAttribute('aria-label', 'Мои приключения');
+        const grid = node('div', undefined, 'games-grid');
+        for (const quest of owned) grid.append(coreCard(quest.title,
+          quest.completed ? 'Квест завершён' : 'Сцена ' + (quest.currentIndex + 1) + ' из 3',
+          '/lab?quest=' + encodeURIComponent(quest.id)));
+        section.append(node('h2', 'Мои приключения'), grid);
+        return section;
+      } catch { /* Older servers and optional quest failures leave the normal library alone. */ }
+    }
+    async function addAiCards() {
+      const request = new AbortController();
+      onLeave.push(() => request.abort());
+      try {
+        const { aiDraftPath, getAiDrafts } = await import('./v6/ai-world-api.ts');
+        if (request.signal.aborted) return;
+        const drafts = await getAiDrafts(request.signal);
+        if (!current(token)) return;
+        for (const draft of drafts)
+          cards.append(coreCard(draft.world.title, draft.parentId ? 'Правка правила' : 'Мой мир', aiDraftPath(draft.id)));
+      } catch {
+        if (current(token)) content.append(node('p', 'Не удалось загрузить игры, собранные ИИ.', 'notice'));
+      }
+    }
     if(session?.journeys) {
       type Card={id:string;theme:keyof typeof scenery;author?:string;publicationId?:string};
       const spaces=await api<Record<'mine'|'feed',Card[]>>('/spaces').catch(()=>null);
@@ -968,8 +1461,11 @@ async function library(kind: 'mine' | 'feed', token: number) {
     }
     if (kind === 'mine') {
       const { drafts,journeys=[] } = await api<{ drafts: AnyDraft[]; journeys?:{id:string;title:string;seed:number;theme:string;detail:string}[] }>('/drafts?v=5');
+      if (aiCards) await aiCards;
+      const ownedQuests = await questCards;
       if (!current(token)) return;
       report.remove();
+      if (ownedQuests) content.append(ownedQuests);
       for(const map of journeys){
         const card=mixCard(map.title,'Карта №'+map.seed+' · '+map.detail,'/lab?world=journey&map='+encodeURIComponent(map.id));
         const badge=node('span',map.theme==='volcano'?'🌋':map.theme==='dive'?'🐋':'🌲','core-stamp map-badge');
@@ -991,6 +1487,7 @@ async function library(kind: 'mine' | 'feed', token: number) {
         cards.append(routeCard);
       }
       if (!drafts.length&&!journeys.length&&!cards.children.length) {
+        if (ownedQuests) return;
         blankState(content, 'Тут будут твои игры', 'У каждой игры может быть несколько версий. Они сохраняются здесь.', '/', 'Придумать игру');
         return;
       }
@@ -1032,34 +1529,8 @@ async function library(kind: 'mine' | 'feed', token: number) {
         cards.append(card);
       }
     } else {
-      const { games } = await api<{ games: (AnyListing|V6Listing)[] }>(session?.versions?.includes(6)?'/feed?v=6':'/feed?v=5');
-      if (!current(token)) return;
-      report.remove();
-      if (!cards.childElementCount&&!games.length) {
-        blankState(content, 'В ленте пока тихо', 'Когда кто-нибудь опубликует свою игру, она появится здесь.', '/', 'Придумать игру');
-        return;
-      }
-      for (const game of games) {
-        if('version' in game&&game.version===6){cards.append(coreCard(game.title,game.author,playPath(game.id)));continue}
-        if('version' in game&&game.version===5){cards.append(coreCard(game.title,game.author,playPath(game.id)));continue}
-        if('version' in game){
-          const card=mixCard(game.title,game.author,playPath(game.id));
-          cards.append(card);
-          const observer=new IntersectionObserver(entries=>{
-            if(!entries.some(e=>e.isIntersecting))return;
-            observer.disconnect();
-            void api<MixPublished|ActPublished>('/published/'+game.id).then(async p=>{
-              const picture=p.game.version===4?(await import('./act/board.ts')).cover(p.game):(await import('./mix/board.ts')).cover(p.game);
-              card.querySelector('.card-picture')!.replaceChildren(picture);
-              const caption=detailsCaption(p.game,p.game.details);
-              if(caption)card.querySelector('h2')!.textContent=caption;
-              card.querySelector('p')!.append(' · '+MODE_TITLES[game.mode][p.game.law===lawPair[game.mode][0]?1:2]);
-            }).catch(()=>{card.querySelector('.card-picture')!.textContent='Обложка недоступна'});
-          },{rootMargin:'200px'});
-          observer.observe(card);onLeave.push(()=>observer.disconnect());continue;
-        }
-        cards.append(coverCard(game.title, game.author, playPath(game.id), gamePicture(game), true));
-      }
+      await mountFeed(content, cards, report, token);
+      return;
     }
     content.append(cards);
   } catch (error) {
@@ -1068,6 +1539,101 @@ async function library(kind: 'mine' | 'feed', token: number) {
       setLoadError(report, error);
     }
   }
+}
+
+let refreshFeed: (() => void) | undefined;
+
+function mountFeed(content: HTMLElement, cards: HTMLElement, report: HTMLElement, token: number) {
+  const hint = node('div');
+  blankState(hint, 'В ленте пока тихо', 'Когда кто-нибудь опубликует свою игру, она появится здесь.', '/', 'Придумать игру');
+  const empty = hint.firstElementChild!;
+  let previous: Map<string, HTMLElement> | undefined;
+  let loading = false;
+  const covers = new Map<string, IntersectionObserver>();
+  const path = session?.versions?.includes(6) ? '/feed?v=6' : '/feed?v=5';
+
+  function feedCard(game: AnyListing | V6Listing) {
+    if ('version' in game && (game.version === 5 || game.version === 6))
+      return coreCard(game.title, game.author, playPath(game.id));
+    if (!('version' in game))
+      return coverCard(game.title, game.author, playPath(game.id), gamePicture(game), true);
+    const card = mixCard(game.title, game.author, playPath(game.id));
+    // Keep existing covers, but don't add detail requests on a refresh.
+    if (!previous) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        covers.delete(game.id);
+        if (!current(token) || !card.isConnected) return;
+        void api<MixPublished|ActPublished>('/published/'+game.id).then(async p=>{
+          const picture=p.game.version===4?(await import('./act/board.ts')).cover(p.game):(await import('./mix/board.ts')).cover(p.game);
+          card.querySelector('.card-picture')!.replaceChildren(picture);
+          const caption=detailsCaption(p.game,p.game.details);
+          if(caption)card.querySelector('h2')!.textContent=caption;
+          card.querySelector('p')!.append(' · '+MODE_TITLES[game.mode][p.game.law===lawPair[game.mode][0]?1:2]);
+        }).catch(()=>{card.querySelector('.card-picture')!.textContent='Обложка недоступна'});
+      }, { rootMargin: '200px' });
+      observer.observe(card);
+      covers.set(game.id, observer);
+    }
+    return card;
+  }
+
+  async function load() {
+    if (loading || !current(token)) return;
+    loading = true;
+    report.textContent = 'Загружаем игры…';
+    if (!report.isConnected) content.prepend(report);
+    try {
+      const { games, aiGames, questGames } = await api<{ games: (AnyListing|V6Listing)[]; aiGames?: AiWorldListing[]; questGames?: unknown }>(path);
+      if (!current(token)) return;
+      const next = new Map(games.map(game => [game.id, previous?.get(game.id) ?? feedCard(game)]));
+      if (session?.aiWorldLibrary || session?.aiWorld) {
+        for (const entry of aiGames ?? []) {
+          const key = 'ai:' + entry.id;
+          next.set(key, previous?.get(key) ?? coreCard(entry.title, entry.author, aiPublicPath(entry.id)));
+        }
+      }
+      if (questGames !== undefined) {
+        const { decodeQuestPublications } = await import('./v6/quest-api.ts');
+        if (!current(token)) return;
+        for (const quest of decodeQuestPublications(questGames) ?? []) {
+          const key = 'quest:' + quest.id;
+          const count = quest.scenes.length === 3 ? ' · 3 сцены' : '';
+          next.set(key, previous?.get(key) ?? coreCard(quest.title,
+            'Герой: ' + quest.hero.name + ' · Автор: ' + quest.author + count,
+            '/lab?questPublic=' + encodeURIComponent(quest.id)));
+        }
+      }
+      for (const [id, card] of previous ?? []) {
+        if (next.has(id)) continue;
+        covers.get(id)?.disconnect();
+        covers.delete(id);
+        card.remove();
+      }
+      previous = next;
+      cards.append(...next.values());
+      report.remove();
+      if (cards.childElementCount) {
+        empty.remove();
+        if (!cards.isConnected) content.append(cards);
+      } else {
+        cards.remove();
+        if (!empty.isConnected) content.append(empty);
+      }
+    } catch (error) {
+      if (!current(token)) return;
+      report.replaceChildren(node('span', errorMessage(error)),
+        button('Повторить', 'outline', () => void load(), 'reset'));
+    } finally { loading = false; }
+  }
+
+  refreshFeed = () => void load();
+  onLeave.push(() => {
+    refreshFeed = undefined;
+    for (const observer of covers.values()) observer.disconnect();
+  });
+  return load();
 }
 
 function absolute(path: string) {
@@ -1390,6 +1956,35 @@ function worldEnabled(name:'moon'|'rain') {
 async function openV6(page:HTMLElement,item:V6Draft|V6Published,token:number){
   if(!current(token))return false;
   const {game}=item;
+  const open = (draft: V6Draft) => {
+    if (current(token)) navigate(v6Path(draft), draft);
+  };
+  const trial = 'parentId' in item ? trialReceipt(item, session?.saveProfile) : undefined;
+  const template = 'parentId' in item && (trial !== undefined ||
+    item.generated?.source === 'draft' && (session?.aiWorld || session?.aiWorldLibrary || session?.quests) &&
+    !('pending' in item) && !('upgrade' in item));
+  if (template) {
+    const notice = reportLine();
+    notice.dataset.generationSource = 'template';
+    notice.append(node('strong', 'Как я понял'),
+      node('p', 'Что получилось: пробная игра «' + game.presentation.title + '». ' +
+        (trial ? trialReasonText[trial.reason] : 'Это готовый шаблон.')));
+    // The local replacement builder emits this exact prefix only after the
+    // concrete board has passed its matching renderer and solvability proof.
+    const alternative = trial && item.generated?.source === 'draft'
+      ? item.generated.changed?.find(isProvenTrialTask)
+      : undefined;
+    if (alternative) notice.append(node('p', 'Что сделали по-другому: ' +
+      (trial?.requested ? 'Не подтвердили ' + trial.requested + '. ' : '') + alternative));
+    else if (trial?.replacement) notice.append(node('p', 'Что сделали по-другому: открыли пробное поле. ' +
+      (trial.requested ? 'Не подтвердили ' + trial.requested + '.' : 'Правило из твоей идеи здесь не подтверждено.')));
+    notice.append(link('К моей идее', '/', 'text-link'));
+    page.append(notice);
+  }
+  if (!template && 'parentId' in item && session && item.generated?.source !== 'card') {
+    const dispose = mountGeneration(page, item, session, open);
+    if (dispose) onLeave.push(dispose);
+  }
   if(game.world.walk){
     const loading=kidUiEnabled()||demoMode?reportLine():undefined;
     if(loading){loading.textContent='Открываем карту…';page.append(loading)}
@@ -1410,9 +2005,6 @@ async function openV6(page:HTMLElement,item:V6Draft|V6Published,token:number){
   if (puzzles.length) {
     const [{ mountPuzzle }, { ruleEditor }] = await Promise.all([import('./v6/puzzle.ts'), import('./v6/rule-edit.ts')]);
     if (!current(token)) return false;
-    const open = (draft: V6Draft) => {
-      if (current(token)) navigate(v6Path(draft), draft);
-    };
     onLeave.push(mountPuzzle(page, item, puzzles, open, !!session?.nickname));
     if ('parentId' in item) {
       const change = puzzles.length === 1 && puzzleChanges[puzzles[0].id];
@@ -1436,7 +2028,7 @@ async function openV6(page:HTMLElement,item:V6Draft|V6Published,token:number){
   }else{
     const {mountBoard}=await import('./v6/board.ts');
     if(!current(token))return false;
-    onLeave.push(mountBoard(page,game));
+    onLeave.push(mountBoard(page, item, open, !!session?.nickname, session?.saveProfile));
     return true;
   }
 }
@@ -1452,18 +2044,14 @@ async function loadDraft(id:string,version:string|null):Promise<PlayableDraft>{
   }
 }
 
-async function render(readyDraft?: PlayableDraft, restart?: Restart, generationReady = false, demoProfile?: string) {
+async function render(readyDraft?: PlayableDraft, restart?: Restart, generationReady = false, demoProfile?: string, readyAi?: ReadyAi, onGameOpened?: () => void) {
   audioMixer.setWorld('menu');
   const token = resetPage();
   const path = location.pathname;
   try {
     if (!session) {
       if (path === '/feed' || path.startsWith('/play/')) shell('feed');
-      else {
-        const startup = node('p', 'Открываем Выдум…', 'startup');
-        startup.prepend(brandImage(true));
-        root.append(startup);
-      }
+      else root.append(node('p', 'Открываем Выдум…', 'startup'));
       const next = await api<Session>('/session');
       if (!current(token)) return;
       if (lastDemo && next.saveProfile !== lastDemo.profile) lastDemo = undefined;
@@ -1501,6 +2089,60 @@ async function render(readyDraft?: PlayableDraft, restart?: Restart, generationR
       return;
     }
     const testWorld=new URLSearchParams(location.search);
+    const quest = testWorld.get('quest'), questPublic = testWorld.get('questPublic');
+    if (path === '/lab' && (quest || questPublic)) {
+      if (!session.nickname && (!questPublic || testWorld.has('join'))) return login(token);
+      const page = shell(questPublic ? 'feed' : 'mine');
+      const report = reportLine();
+      report.textContent = 'Открываем квест…';
+      page.append(report);
+      try {
+        const { mountQuestPage, mountQuestPublicationPage } = await import('./v6/quest-page.ts');
+        if (!current(token)) return;
+        report.remove();
+        const onReady = () => { if (current(token)) onGameOpened?.(); };
+        onLeave.push(questPublic
+          ? mountQuestPublicationPage(page, questPublic, { navigate, signedIn: !!session.nickname, onReady })
+          : mountQuestPage(page, quest!, { navigate, onReady }));
+      } catch {
+        if (current(token)) {
+          if (!report.isConnected) page.append(report);
+          setLoadError(report, new Error('Не удалось открыть квест.'));
+        }
+      }
+      return;
+    }
+    const aiPublic = testWorld.get('aiPublic'), aiDraft = testWorld.get('aiDraft');
+    if (path === '/lab' && (aiPublic || aiDraft)) {
+      if (!session.aiWorldLibrary && !session.aiWorld) return missing(shell('feed'), 'Этот мир пока недоступен', 'Другие игры остались в ленте.');
+      if (!aiPublic && !session.nickname) return login(token);
+      const page = shell(aiPublic ? 'feed' : 'mine');
+      const report = reportLine();
+      report.textContent = 'Открываем игру…';
+      page.append(report);
+      const request = new AbortController();
+      onLeave.push(() => request.abort());
+      try {
+        const id = aiPublic ?? aiDraft!;
+        const prepared = !aiPublic && readyAi?.draft.id === id ? readyAi : undefined;
+        const { mountAiWorld } = prepared ?? await import('./v6/ai-world-screen.ts');
+        if (!current(token)) return;
+        const item = prepared?.draft ?? await getAiWorld(id, !!aiPublic, request.signal);
+        if (!current(token)) return;
+        report.remove();
+        onLeave.push(mountAiWorld(page, item, { navigate, nickname: session.nickname, saveProfile: session.saveProfile, canEdit: session.aiWorld === true, art:session.aiWorldArt === true }));
+        if (current(token)) onGameOpened?.();
+        if (generationReady) audioMixer.cue('ready');
+      } catch (error) {
+        if (!current(token)) return;
+        if (generationReady) audioMixer.cue('error');
+        if (error instanceof ApiError && error.status === 404) {
+          report.remove();
+          missing(page, 'Игра не найдена', 'Возможно, автор убрал её из ленты.');
+        } else setLoadError(report, error);
+      }
+      return;
+    }
     const signIn=location.pathname+location.search+'&join=1';
     if(path==='/lab'&&testWorld.has('join')&&!session.nickname)return login(token);
     if(path==='/lab'&&session.journeys&&testWorld.get('world')==='shared'&&testWorld.has('save')){
@@ -1508,7 +2150,7 @@ async function render(readyDraft?: PlayableDraft, restart?: Restart, generationR
       if(current(token))onLeave.push(mountSharedSave(shell(),testWorld.get('save')!,{profile:session.saveProfile,navigate,signIn}));
       return;
     }
-    if(path==='/lab' && (testWorld.has('shared')||testWorld.has('space'))){
+    if(path==='/lab' && (testWorld.has('shared')||testWorld.has('space')||testWorld.get('starter')==='flat')){
       if(!session.nickname&&!testWorld.has('shared'))return login(token);
       const {openSpace}=await import('./space-play.ts');
       if(current(token))onLeave.push(openSpace(shell(),testWorld,session.nickname,navigate));
@@ -1526,6 +2168,7 @@ async function render(readyDraft?: PlayableDraft, restart?: Restart, generationR
       const draft=readyDraft?.id===id&&isV6(readyDraft)?readyDraft:await api<V6Draft>('/drafts/'+encodeURIComponent(id)+'/v6');
       const mounted = await openV6(page,draft,token);
       if (generationReady && current(token)) audioMixer.cue(mounted ? 'ready' : 'error');
+      if (mounted && current(token)) onGameOpened?.();
       if (mounted && demoMode && demoProfile && current(token) && session.saveProfile === demoProfile &&
           draft === readyDraft && page.querySelector('.walk-grid')) {
         const game = demoCafe(draft.game);
@@ -1586,6 +2229,7 @@ async function render(readyDraft?: PlayableDraft, restart?: Restart, generationR
         if(isV6(draft))mounted=await openV6(page,draft,token);else if(draft.game.version===5)onLeave.push(mountCore(page,draft,draft.game,navigate));else if(draft.game.version===4)await showAct(page,draft as ActDraft);
         else if(draft.game.version===2)await showMix(page,draft as MixDraft);
         else renderGame(page, draft.game, token, draft as Draft, undefined, restart);
+        if (mounted && current(token)) onGameOpened?.();
         if (generationReady && current(token)) audioMixer.cue(mounted ? 'ready' : 'error');
       } catch (error) {
         if (!current(token)) return;
@@ -1618,10 +2262,11 @@ root.addEventListener('click', event => {
   if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button ||
     event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
-  if (!anchor || anchor.origin !== location.origin || anchor.target || anchor.hash) return;
+  if (!anchor || anchor.origin !== location.origin || anchor.target || anchor.hash || anchor.hasAttribute('download')) return;
   event.preventDefault();
   const path = anchor.pathname + anchor.search;
-  if (path !== location.pathname + location.search) navigate(path);
+  if (path === '/feed' && location.pathname === '/feed') refreshFeed?.();
+  else if (path !== location.pathname + location.search) navigate(path);
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {

@@ -46,9 +46,9 @@ export function initialSettings(hasSpecModel: boolean, saved?: unknown): Setting
 }
 
 /**
- * Все входы создания, правки, копии и повтора. model — может ли вход сейчас обратиться к модели:
+ * Все входы создания, правки, копии и повтора (TIM-STUDIO-200 §3). model — может ли вход сейчас обратиться к модели:
  * plan — выбор плана из списка (v2/v4/v5), world — правка расстановки 3D-мира моделью, spec — разбор замысла для
- * сборщика механик, none — только локально.
+ * сборщика механик, none — только локально. Таблица фактических вызовов — docs/STRATEGY-CALLS.md.
  */
 export const ENTRIES = {
   generate: { engine: 'v1–v6 (/api/generate)', kind: 'create', model: 'plan' },

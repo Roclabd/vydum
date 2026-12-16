@@ -10,7 +10,8 @@ import { historyOf, driftLands } from '../shared/space-edit.ts';
 import { spaceGame } from '../shared/space-game.ts';
 import { editor } from './space-editor.ts';
 import { spaceView } from './space-view.ts';
-import { scenery, objectNames } from './space-catalog.ts';
+import { generateSpace } from '../shared/space-gen.ts';
+import { scenery, objectNames, ideas } from './space-catalog.ts';
 import { kidUiEnabled } from './kid-ui.ts';
 import './space-play.css';
 
@@ -30,8 +31,19 @@ export function openSpace(page:HTMLElement, query:URLSearchParams, nickname:stri
     status.scrollIntoView({block:'nearest'});
   }
   async function launch(){
-    if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Не удалось найти этот мир.');
-    let draft=await api<Draft>('/spaces/'+(shared?'play/':'')+id);
+    // A card starts the existing ant game locally, never a request to a model.
+    // Saved and shared URLs always keep their normal server path.
+    const local = !query.has('shared') && !query.has('space') && query.get('starter') === 'flat';
+    let draft: Draft;
+    if (local) {
+      const world = generateSpace(ideas[2], 1, 'auto');
+      if (world?.theme !== 'flat' || world.hero !== 'ant' || !world.jobs.includes('collect'))
+        throw Error('Квартира пока не открывается. Попробуй другую игру.');
+      draft = { id: '', world, progress: emptyProgress() };
+    } else {
+      if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Не удалось найти этот мир.');
+      draft=await api<Draft>('/spaces/'+(shared?'play/':'')+id);
+    }
     if(!live)return;
     let progress=structuredClone(draft.progress);
     const history=draft.world.version===1?historyOf(draft.world):undefined;
@@ -137,6 +149,10 @@ export function openSpace(page:HTMLElement, query:URLSearchParams, nickname:stri
     }
     function toolbar(){
       bar.replaceChildren();sharing.replaceChildren();
+      if (local) {
+        bar.append(link('К другим играм', '/', 'button quiet'));
+        return;
+      }
       if(shared) {
         if(nickname)bar.append(button('Сделать свою версию','primary',()=>void run(async()=>{
           const copy=await api<Draft>('/spaces',{body:{remixId:shared}});

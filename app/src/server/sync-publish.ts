@@ -3,12 +3,13 @@ import type { DatabaseSync } from 'node:sqlite';
 import { cloudGarden } from '../shared/v6/cloud.ts';
 import type { GameV6 } from '../shared/v6/contract.ts';
 import type { SaveRevision, SaveSlot } from './sync.ts';
+import type { AssertNewPublication } from './publication-budget.ts';
 
 type CopyRow = SaveRevision & { id: string; slot: SaveSlot; owner: string; author: string; sourceId: string; gardenBase: string | null };
 type Publication = Omit<CopyRow, 'revision' | 'sourceId'> & { sourceId: string | null; publishedAt: number };
 type PublishSource = SaveRevision & { sourceKey: string; slot: SaveSlot; author: string; sourceId: string | null; gardenBase?: string | null };
 
-export function openSavePublications(db: DatabaseSync) {
+export function openSavePublications(db: DatabaseSync, transaction: <T>(action: () => T) => T, assertNewPublication: AssertNewPublication) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS private_save_publications (
       id TEXT PRIMARY KEY,
@@ -104,10 +105,15 @@ export function openSavePublications(db: DatabaseSync) {
       };
     },
     publishSave(owner: string, source: PublishSource) {
-      const base = source.slot === 'garden' ? source.gardenBase ?? JSON.stringify(cloudGarden()) : null;
-      return (publish.get(randomUUID(), owner, source.slot, source.author, source.snapshot, base, source.sourceId,
-        source.sourceKey, source.revision, Date.now())?.id as string | undefined)
-        ?? activeSavePublication(owner, source.sourceKey, source.revision);
+      return transaction(() => {
+        const existing = activeSavePublication(owner, source.sourceKey, source.revision);
+        if (existing) return existing;
+        const now = Date.now();
+        assertNewPublication(owner, now);
+        const base = source.slot === 'garden' ? source.gardenBase ?? JSON.stringify(cloudGarden()) : null;
+        return publish.get(randomUUID(), owner, source.slot, source.author, source.snapshot, base, source.sourceId,
+          source.sourceKey, source.revision, now)?.id as string | undefined;
+      });
     },
     withdrawSave(owner: string, id: string) { return Boolean(withdraw.get(Date.now(), id, owner)); },
     copySave(owner: string, publication: string) {

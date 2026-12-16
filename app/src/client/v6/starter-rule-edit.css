@@ -1,0 +1,21 @@
+/* The walk renderer uses this shared editor without loading puzzle.css. */
+.rule-editor{width:100%;min-width:0;max-width:100%}
+.rule-editor .walk-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;min-width:0}
+.rule-editor .walk-pair pre{min-width:0;margin:0;padding:.6rem;white-space:pre-wrap;overflow-wrap:anywhere;background:#edf2f9;border-radius:.65rem}
+@media(max-width:32rem){.rule-editor .walk-pair{grid-template-columns:minmax(0,1fr)}}
+
+/* Only the two guided starter rule editors use this layout. */
+.starter-rule-editor{display:grid;gap:.65rem;width:100%;min-width:0;text-align:left;color:#183251}
+.starter-rule-editor h2{margin:0;font:inherit;font-weight:800;font-size:1.04rem}
+.starter-rule-editor p{margin:0}
+.starter-rule-editor .starter-rule-picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem}
+.starter-rule-editor .button{min-width:0;min-height:44px;white-space:normal;line-height:1.25}
+.starter-rule-editor .button:disabled{opacity:1;color:#314566;background:#edf2f9;cursor:default}
+.starter-rule-editor .button[aria-pressed=true]{color:white;background:#193c71}
+.starter-rule-editor .starter-rule-output{display:grid;gap:.5rem}
+.starter-rule-editor :is(.starter-rule-output,[role=status]):empty{display:none}
+.starter-rule-editor .starter-rule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.starter-rule-editor .starter-rule-frame{display:grid;align-content:start;gap:.18rem;padding:.65rem;background:#edf2f9;border-radius:.75rem;overflow-wrap:anywhere}
+.starter-rule-editor .starter-rule-frame.won{background:#ddf0c7}
+.starter-rule-editor .starter-rule-frame small{font-size:.77rem}
+.starter-rule-editor summary{cursor:pointer;min-height:44px;padding:.65rem 0;color:#244a90;font-weight:750}

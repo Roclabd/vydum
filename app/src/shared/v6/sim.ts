@@ -1,3 +1,4 @@
+import { isStarfall, starfallStep } from './starfall.ts';
 // Детерминированная симуляция v6 с фиксированным шагом (TICK_MS). Целые числа, порядок обработки — порядок правил
 // и объектов в данных. Одинаковая траектория пальца даёт одинаковый итог на сервере, в тестах и в браузере.
 import { V6_LIMITS, type GameV6, type Kind, type V6Effect, type V6Event, type V6Condition, type V6Rule, type Var } from './contract.ts';
@@ -89,6 +90,7 @@ export function tick(g: GameV6, prev: SimState, input: TickInput): TickResult {
     }
     under = objectAt(g, s, s.hero);
   }
+  if (g.world.walk && isStarfall(g)) starfallStep(g,prev,s);
   s.down = input.cell !== null && input.down;
   // Вход — всегда про клетку героя; касание и удержание в пешем режиме — про клетку пальца рядом с героем.
   const entered = g.world.walk ? objectAt(g, s, s.hero) : under;

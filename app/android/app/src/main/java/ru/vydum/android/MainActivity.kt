@@ -300,7 +300,7 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
-            hint = "https://example.org"
+            hint = "https://сервер-игры.example"
             setText(selected?.toString().orEmpty())
         }
         val dialog = AlertDialog.Builder(this).setTitle("Адрес сервера")

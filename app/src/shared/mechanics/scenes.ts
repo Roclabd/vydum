@@ -1,7 +1,23 @@
-import { task, sequence } from './turns.ts';
+import { task, sequence, type Task } from './turns.ts';
+import { gateTasks } from '../v6/gate.ts';
+import { lightGateTasks } from '../v6/light-gate.ts';
+import { motionGateTasks } from '../v6/motion-gate.ts';
+import { zoneTasks } from '../v6/zone.ts';
+import { orderedGateTasks } from '../v6/ordered-gate.ts';
+import { storyGates } from '../v6/story-gate.ts';
+
+// The full, unstripped phrase is matched on the server. In particular we must
+// not discard negation ("не лей на пчёл") through the general cue matcher.
+const {'beacon-build': _beaconLaunch, ...orderedScenes} = orderedGateTasks;
+const {'zone-rain-lamp': _lampLaunch, 'zone-rain-flowers': _flowersLaunch, ...sceneZones} = zoneTasks;
+const rules = {...sceneZones, ...orderedScenes, ...storyGates, ...lightGateTasks, ...motionGateTasks};
+const composed = Object.fromEntries(Object.entries(rules).map(([name, task]) =>
+  [name, {...task, cues:[/(?!)/u], easyHint:task.hint}])) as Record<keyof typeof rules,Task>;
+const {trainfix: _trainLaunch, ...sceneGates} = gateTasks;
 
 // Положение на плитке определяет свет. Отдельный флаг освещения не сохраняем.
 export const scenes = {
+  ...sceneGates, ...composed,
   harbor: task('M063', [/порт|причал|гаван/, /судно|кораб|ящик|груз/, /час|врем|расписан/],
     'Расписание порта', 'Подойди к причалу и выгрузи ящики с 3 до 4 часов. Успей до закрытия.',
     ['Плыть', 'Ждать', 'Выгрузить'], [0, 0],

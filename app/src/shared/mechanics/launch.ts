@@ -1,3 +1,6 @@
+import { gateTasks } from '../v6/gate.ts';
+import { zoneTasks } from '../v6/zone.ts';
+import { orderedGateTasks } from '../v6/ordered-gate.ts';
 import { task, track } from './turns.ts';
 
 const signals = ['Зелёный', 'Красный', 'Платформа', 'Зелёный', 'Платформа'];
@@ -5,6 +8,20 @@ const rail = [0, 1, 1, 0];
 const slots = ['Ровный участок', 'Поворот к лесу', 'Поворот к городу', 'Ровный участок'];
 
 export const launch = {
+  // The main form handles launch scenes before choosing the general train sandbox.
+  // Server conditionIntent still validates the original full sentence before saving.
+  trainfix: {...gateTasks.trainfix, cues:[/поезд|паровоз|электричк/u, /(?:почин|ремонт|чиню|восстанов|поправ|пока)/u,
+    /(?:рельс|пут[ьи]|железн|дорог)/u, /(?:^| )(?:если|когда|када|после|пока|только|сначала|сперва|затем|потом|тогда)(?: |$)/u]},
+
+  // A lighthouse alone belongs to the free 3D world. Only a sequence
+  // involving houses on those islands needs the condition dispatcher.
+  'beacon-build': {...orderedGateTasks['beacon-build'], easyHint:'Начни с маяка на первом острове.',
+    cues:[/маяк/u, /остров/u, /(?:^| )дом(?:ик)?[а-я]*(?: |$)/u, /заж|вкл|загор|огн|горят|светят|пока/u, /потом|затем|после|тогда|когда|када|пока|как только/u]},
+
+  'zone-rain-lamp': {...zoneTasks['zone-rain-lamp'], easyHint:zoneTasks['zone-rain-lamp'].hint, cues:[/облак|туч/u, /фонар|ламп|светильник/u,
+    /дожд|ливен|ливн/u, /га(?:с|ш)|погас|тух|потух|выключ/u]},
+  'zone-rain-flowers': {...zoneTasks['zone-rain-flowers'], easyHint:zoneTasks['zone-rain-flowers'].hint, cues:[/облак|туч/u, /цвет|клумб/u, /полив|дожд/u, /пчел|шмел/u]},
+
   locomotive: task('M042', [/поезд|паровоз|электричк|машинист/, /вес[тд]|вед[уе]|води|управл|машинист|рул|разгон|тормоз/],
     'Вести поезд', 'Езжай на зелёный, тормози на красный и открывай двери у платформы.',
     ['Вперёд', 'Тормоз', 'Открыть двери'], [0, 0],

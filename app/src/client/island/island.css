@@ -49,3 +49,5 @@
 .legacy-sharing-status{margin:8px 0 0}
 .legacy-sharing-status:empty{display:none}
 .legacy-sharing-status input{max-width:100%;width:32rem}
+
+.archipelago .island-mark{width:1em;height:1em;object-fit:contain;vertical-align:-.13em;margin-inline-end:.28em}

@@ -38,8 +38,9 @@ export function render(host:HTMLElement,act:(id:number)=>void,lost:()=>void,spec
   const ink=0x18152c;
   const shadow=mesh(scene,new T.CircleGeometry(.33,24),0x1e1a3e,0,0,0);
   shadow.rotation.x=-Math.PI/2;shadow.material.transparent=true;shadow.material.opacity=.35;
-  if (heroArt) {
-    actor.add(heroFigure(heroArt));
+  const figure = heroArt ? heroFigure(heroArt) : undefined;
+  if (figure) {
+    actor.add(figure);
     canvas.setAttribute('aria-label', 'Луна под столом: объёмный герой из рисунка');
   } else {
     for(const x of [-.135,.135])box(actor,.17,.14,.23,ink,x,.07,0);
@@ -79,6 +80,8 @@ export function render(host:HTMLElement,act:(id:number)=>void,lost:()=>void,spec
     angle+=reduce.matches||Math.abs(delta)<.002?delta:delta*.19;
     camera.position.set(8*Math.sin(angle),5.6,8*Math.cos(angle));camera.lookAt(0,.22,0);
     actor.rotation.y=angle;targetMoon.rotation.y=angle;targetMoon.material.transparent=true;targetMoon.material.opacity=last<9?.25:1;
+    // Show opposite sides on successive quarter-turns, never the mirrored back.
+    if (figure) figure.rotation.y = .38 * Math.sin(2 * angle);
     for(const group of trim.values())group.children[1].rotation.z=angle;
     if(flight.length){
       const f=reduce.matches?flight.length-1:Math.min(flight.length-1,(now-start)/275);

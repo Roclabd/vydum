@@ -1,0 +1,19 @@
+{
+  "B28": {"scene":"sun-shadow","negative":"2","notice":"Сначала закрой луч тенью","win":"022"},
+  "B30": {"scene":"lamp-mushrooms","negative":"203","notice":"Освети каждую полянку","win":"02113","edit":["Теперь два грибочка","Хватит 2 грибов","Мне нужно вырастить два гриба"],"target":"lamp-pair","win2":"203"},
+  "C24": {"scene":"islandgate","negative":"2","notice":"Сначала открой ворота","win":"012223"},
+  "D04": {"scene":"zone-rain-lamp","negative":"2","notice":"Фонарик: горит","win":"123","edit":["Давай две капли","Пусть фонарик гаснет от второй капли","Нужно две капли дождя"],"target":"zone-rain-lamp2","win2":"1223"},
+  "D05": {"scene":"crateplate","negative":"2","notice":"Ящик не сдвинулся","win":"01222","edit":["Пусть коробка двигается сразу","Без кнопки","Плитка больше не нужна"],"target":"cratefree","win2":"222"},
+  "D08": {"scene":"zone-rain-flowers","negative":"12","notice":"На пчёл не льём","win":"21123","edit":["Поливай лишь синий цветок","Давай только синий","Полей только синий цветочек"],"target":"zone-rain-blue","win2":"23"},
+  "D10": {"scene":"toylamp","negative":"1","notice":"Игрушку пока не видно","win":"0111","edit":["В темноте","Свет больше не нужен","Можно брать игрушки без лампы"],"target":"toyfree","win2":"111"},
+  "D12": {"scene":"island-mail","negative":"01122","notice":"Мешает вода","win":"011123","edit":["Давай мостик на остров","Добавь трап","Нужен короткий трап"],"target":"island-plank-mail","win2":"011223"},
+  "D13": {"scene":"zone-shade-paint","negative":"12","notice":"Краска не нанесена","win":"21123","edit":["Хочу красить на солнце","Только на солнце","Теперь крась лишь на солнце"],"target":"zone-sun-paint","win2":"121123"},
+  "D15": {"scene":"mirror-path","negative":"2","notice":"Сначала освети весь путь","win":"01222222"},
+  "D16": {"scene":"ice-escape","negative":"000","notice":"Лёд раскололся","win":"0012","edit":["Прыжок на 4 клетки","Давай прыгать на четыре клетки","Хочу прыгнуть на 4 клетки"],"target":"ice-long-leap","win2":"012"},
+  "D17": {"scene":"unload-switch","negative":"00132","notice":"Сначала выгрузи","win":"00130023"},
+  "D18": {"scene":"dessertheat","negative":"0133","notice":"десерт растаял","win":"01224"},
+  "D22": {"scene":"trainfix","negative":"1","notice":"Поезд не тронулся","win":"01","edit":["Рельсы не надо чинить","Без ремонта","Пусть паровоз сразу поедет"],"target":"trainfree","win2":"1"},
+  "D25": {"scene":"dryletter","negative":"03","notice":"Высуши его","win":"0234","also":"134"},
+  "D26": {"scene":"third-stamp-door","negative":"001","notice":"Печать можно поставить","win":"0001000100012"},
+  "D28": {"scene":"beacon-build","negative":"1010102","notice":"Сначала зажги все четыре маяка","win":"101010120202023"}
+}

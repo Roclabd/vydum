@@ -14,3 +14,14 @@
 .v6-cells .v6-square[data-kind=wheel], .v6-cells .v6-square.lit { color: #083d2f; background: #62eeae; border-color: #008964; }
 .v6-cells .v6-square.here { box-shadow: inset 0 0 0 3px #f27b35; }
 .v6-cells .v6-square:disabled { opacity: 1; }
+
+.v6-board .turn-share { padding-top: .8rem; border-top: 1px solid #193b8033; }
+.v6-board .turn-share .turn-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; }
+.v6-board .turn-share label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.v6-board .turn-share p:empty { display: none; }
+
+.lantern-grid{position:relative}
+.lantern-moth{position:absolute;z-index:2;left:2%;top:34%;pointer-events:none;transition:left .85s ease-in-out;filter:drop-shadow(0 1px 2px #241759);font-size:clamp(1rem,6vw,1.8rem)}
+.lantern-moth.home{left:88%}
+@media (prefers-reduced-motion:reduce){.lantern-moth{transition:none}}
+.v6-board .v6-board-hero{font-size:.86rem;color:#354961}

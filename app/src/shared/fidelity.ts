@@ -7,6 +7,7 @@ import { componentsOf, THEMES } from './mechanics/compose.ts';
 import { AVAILABLE, OTHER_ACTIVITY, WISH_COMPONENT, norm, specFromWords } from './mechanics/phrase.ts';
 import { puzzleMatches, puzzleStages, puzzles as puzzleLibrary, type Puzzle } from './mechanics/puzzles.ts';
 import { tokenize } from './mix/intent.ts';
+import { asksCloudTrail } from './cloud-trail.ts';
 import { asksCloudJump } from './space-gen.ts';
 import type { Space } from './space.ts';
 import type { GameV6 } from './v6/contract.ts';
@@ -147,6 +148,7 @@ export function faithfulGame(req: RequestIdea, game: GameV6) {
 
 export function spaceFits(req: RequestIdea, world: Space | Activity) {
   const { said, idea, coverage } = req;
+  if (world.version === 1 && world.cloudTrail) return asksCloudTrail(req.text);
   const family = world.version === 2 ? world.theme : 'space';
   if (!idea.actions.some(a => a.id === 'family:' + family)) return false;
   if (/(?<![а-я])(?:чита|фотограф|танц|сочин|пишу|писать|рису|рисов|раскраш|ловить|прята|сортир|петь|спеть|рыбач|печь|пеку|печет)/.test(said)) return false;

@@ -1,0 +1,266 @@
+{
+ "note": "Первый прогон STUDIO-V6 до правок разборщика.",
+ "summary": {
+  "ok": 30,
+  "exact": 27,
+  "clarify": 1,
+  "replace": 3,
+  "wrong": 9,
+  "forbidden": 4,
+  "forbiddenTotal": 4,
+  "falseForbidden": 0,
+  "pairs": 5
+ },
+ "rows": [
+  {
+   "id": 1,
+   "ok": true,
+   "shown": "v6-cloud-garden",
+   "forbidden": []
+  },
+  {
+   "id": 2,
+   "ok": true,
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 3,
+   "ok": false,
+   "shown": "mix-flood",
+   "forbidden": []
+  },
+  {
+   "id": 4,
+   "ok": true,
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 5,
+   "ok": false,
+   "shown": "mix-rover",
+   "forbidden": []
+  },
+  {
+   "id": 6,
+   "ok": false,
+   "shown": "mix-walk",
+   "forbidden": []
+  },
+  {
+   "id": 7,
+   "ok": false,
+   "shown": "act-light",
+   "forbidden": []
+  },
+  {
+   "id": 8,
+   "ok": true,
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 9,
+   "ok": true,
+   "shown": "v6-island-search",
+   "forbidden": []
+  },
+  {
+   "id": 10,
+   "ok": true,
+   "shown": "v6-island-search",
+   "forbidden": []
+  },
+  {
+   "id": 11,
+   "ok": false,
+   "shown": "act-follow",
+   "forbidden": []
+  },
+  {
+   "id": 12,
+   "ok": true,
+   "shown": "v6-island-race",
+   "forbidden": []
+  },
+  {
+   "id": 13,
+   "ok": true,
+   "shown": "v6-island-race",
+   "forbidden": []
+  },
+  {
+   "id": 14,
+   "ok": true,
+   "shown": "v6-island-race",
+   "forbidden": []
+  },
+  {
+   "id": 15,
+   "ok": true,
+   "shown": "v6-island-free",
+   "forbidden": []
+  },
+  {
+   "id": 16,
+   "ok": false,
+   "shown": "строить → act-bridge, mix-stack",
+   "forbidden": []
+  },
+  {
+   "id": 17,
+   "ok": true,
+   "shown": "v6-island-free",
+   "forbidden": []
+  },
+  {
+   "id": 18,
+   "ok": true,
+   "shown": "v6-island-free",
+   "forbidden": []
+  },
+  {
+   "id": 19,
+   "ok": true,
+   "shown": "v6-island-search",
+   "forbidden": []
+  },
+  {
+   "id": 20,
+   "ok": true,
+   "shown": "act-sleep",
+   "forbidden": []
+  },
+  {
+   "id": 21,
+   "ok": true,
+   "shown": "v6-cloud-garden",
+   "forbidden": []
+  },
+  {
+   "id": 22,
+   "ok": true,
+   "shown": "act-swim",
+   "forbidden": []
+  },
+  {
+   "id": 23,
+   "ok": true,
+   "shown": "v6-island-free",
+   "forbidden": []
+  },
+  {
+   "id": 24,
+   "ok": true,
+   "shown": "act-fly",
+   "forbidden": []
+  },
+  {
+   "id": 25,
+   "ok": true,
+   "shown": "v6-island-race",
+   "forbidden": []
+  },
+  {
+   "id": 26,
+   "ok": true,
+   "shown": "act-carry",
+   "forbidden": []
+  },
+  {
+   "id": 27,
+   "ok": false,
+   "shown": "act-bridge",
+   "forbidden": []
+  },
+  {
+   "id": 28,
+   "ok": true,
+   "shown": "act-hide",
+   "forbidden": []
+  },
+  {
+   "id": 29,
+   "ok": true,
+   "shown": "v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 30,
+   "ok": true,
+   "shown": "act-paint",
+   "forbidden": []
+  },
+  {
+   "id": 31,
+   "ok": true,
+   "shown": "v6-island-search",
+   "forbidden": [
+    "race",
+    "chase"
+   ]
+  },
+  {
+   "id": 32,
+   "ok": true,
+   "shown": "v6-cloud-garden",
+   "forbidden": [
+    "timer"
+   ]
+  },
+  {
+   "id": 33,
+   "ok": true,
+   "shown": "v6-island-free",
+   "forbidden": [
+    "timer",
+    "lose"
+   ]
+  },
+  {
+   "id": 34,
+   "ok": true,
+   "shown": "v6-cloud-city",
+   "forbidden": [
+    "enemy"
+   ]
+  },
+  {
+   "id": 35,
+   "ok": true,
+   "shown": "v6-cloud-garden / v6-cloud-city",
+   "forbidden": []
+  },
+  {
+   "id": 36,
+   "ok": false,
+   "shown": "v6-island-free",
+   "forbidden": []
+  },
+  {
+   "id": 37,
+   "ok": false,
+   "shown": "mix-rain",
+   "forbidden": []
+  },
+  {
+   "id": 38,
+   "ok": false,
+   "shown": "act-throw",
+   "forbidden": []
+  },
+  {
+   "id": 39,
+   "ok": true,
+   "shown": "гонки → mix-rover, mix-slide",
+   "forbidden": []
+  },
+  {
+   "id": 40,
+   "ok": true,
+   "shown": "футбол → act-throw, mix-slide",
+   "forbidden": []
+  }
+ ]
+}

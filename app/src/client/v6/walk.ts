@@ -1,3 +1,4 @@
+import { starfallLost, starfallMessage } from '../../shared/v6/starfall.ts';
 import {listen,voiceAvailable,type Listening} from '../voice.ts';
 import {sound} from '../sound/runtime.ts';
 import {readFreeze,readRun,saveFreeze,saveRun} from './walk-save.ts';
@@ -19,6 +20,7 @@ import { heroStatus, heroStudio, paintHero } from '../studio/hero-art.ts';
 
 export const walkPath=(id:string)=>'/lab?walk='+encodeURIComponent(id);
 const shelfKey='vydum.walk.drafts';
+let walkVoiceNoticeId=0;
 const uuid=/^[a-f0-9-]{36}$/;
 export function recentWalks():string[]{
   try {
@@ -43,6 +45,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   const playingDemo='kind' in item;
   const owner='parentId' in item;
   const publicEntry='author' in item?item:undefined;
+  const credit=(item as Entry & {copyCredit?: {originalAuthor:string;copyAuthor:string}}).copyCredit;
   let baseGame=item.game,id=playingDemo?'':item.id,parent=owner?item.parentId:null;
   let game=playingDemo?baseGame:restoreLayout(baseGame,id,owner),state=startState(game);
 
@@ -54,6 +57,8 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   const label=(kind:SimObject['kind'])=>game.presentation.names?.[kind]??actionNames[kind]??'Дорожка';
   const position=(o:Pick<SimObject,'x'|'y'>)=>o.x+o.y*w;
   const has=(rule:string)=>game.rules.some(r=>r.id===rule);
+  const starfall=has('starfall-serve'),hedgehog=has('hedgehog-open');
+  const starterWalk=starfall||hedgehog;
   const drive=kid&&has('flee');
   const herd=has('follow')||drive,builder=has('take'),mail=label('source')==='почта',reef=game.presentation.hero==='turtle';
   const soundWorld=herd?'flock':mail?'robot':reef?'island:reef':builder?'island:bridge':'cafe';
@@ -79,9 +84,12 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     panLeft.disabled=mapWindow.scrollLeft<=1;
     panRight.disabled=mapWindow.scrollLeft>=rest-1;
   }
-  root.dataset.theme=iceBuilder?'icebuilder':herd?'flock':builder?'build':reef?'reef':mail?'mail':'cafe';
+  root.dataset.theme=starfall?'starfall':hedgehog?'hedgehog':iceBuilder?'icebuilder':herd?'flock':builder?'build':reef?'reef':mail?'mail':'cafe';
   const title=node('h1',game.presentation.title);
   const goal=node('p',undefined,'walk-goal');
+  const creditLine=credit?.originalAuthor&&credit.copyAuthor?
+    'Автор оригинала: '+credit.originalAuthor+' · Копию сделал: '+credit.copyAuthor:
+    publicEntry?.author?'Автор: '+publicEntry.author:'';
   const finish=node('section',undefined,'walk-finish');
   const publicationStatus=node('p',undefined,'walk-publication');
   publicationStatus.setAttribute('role','status');
@@ -105,13 +113,68 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   let firstTurn=true;
   const undo:SimState[]=[],redo:SimState[]=[];
   const quickAction=node('div',undefined,'walk-quick-action');
+  const cafeShortcuts=kid&&!playingDemo&&root.dataset.theme==='cafe'&&delivery;
+  const cafeHasOrder=()=>(state.objects[state.heroIndex].vars.count??0)>0;
+  const cafeUpper=button('Показать ход','quiet',()=>{if(cafeHasOrder())goToCafeGuest();else firstMove()});
+  const cafeLower=button('К гостю','quiet',()=>{if(cafeHasOrder())firstMove();else goToCafeGuest()});
+  const aboveLabel=cafeUpper.firstElementChild!,belowLabel=cafeLower.firstElementChild!;
+  // Read only the real inventory, not the temporary state used to animate an example.
+  // The held cooking control and both shortcut nodes stay attached as stock changes.
+  function syncCafeShortcuts(){
+    if(!cafeShortcuts)return;
+    const ready=cafeHasOrder();
+    const above=ready?'К гостю':'Показать ход',below=ready?'Показать ход':'К гостю';
+    if(aboveLabel.textContent!==above)aboveLabel.textContent=above;
+    if(belowLabel.textContent!==below)belowLabel.textContent=below;
+  }
+  function goToCafeGuest(){
+    const cell=cellOf('client');
+    if(!begin(cell))return;
+    const tile=boxes[cell];
+    if(!tile)return;
+    // Reveal the chosen shore inside the scrollable board, never move the page or focus.
+    const window=mapWindow.getBoundingClientRect(),target=tile.getBoundingClientRect(),padding=8;
+    const left=target.left-window.left-padding,right=target.right-window.right+padding;
+    if(right>0)mapWindow.scrollLeft+=right;
+    else if(left<0)mapWindow.scrollLeft+=left;
+  }
+  const cafeEditor=()=>kid&&root.dataset.theme==='cafe'&&delivery&&has('freeze');
+  let editTab:HTMLButtonElement|undefined;
+  const afterWinEdit=button('Изменить игру','primary',()=>{
+    const field=show('edit');
+    if(!field)return;
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'nearest'});
+  },'edit');
+  function syncEditEntry(){
+    const visible=owner&&!playingDemo&&cafeEditor()&&mode==='play'&&state.won&&!canReplay();
+    if(editTab)editTab.hidden=visible;
+    if(visible){if(afterWinEdit.parentElement!==quickAction)quickAction.append(afterWinEdit)}
+    else afterWinEdit.remove();
+  }
+  const layoutActive=()=>delivery&&(!cafeEditor()||!!editor);
+  const drawInvite=button('Нарисуй своего героя','outline',()=>show('hero'));
+  drawInvite.hidden=true;
   let mode:'play'|'edit'|'author'|'hero'='play',live=true,busy=false,target:number|null=null,held=false,pointer=-1;
   let editor:ReturnType<typeof layoutEditor>|undefined,recording:Listening|undefined;
   let dirty=false;
   let freeze:Gesture|undefined,proposal:GameV6|undefined,editText='',beforeEdit:Saved|undefined,afterEdit:Saved|undefined;
   let replay:Gesture|undefined,replayTicks=0,published='',grant=false;
+  const replayAction=node('div',undefined,'walk-replay-action');
+  const replayButton=button('Повторить мой ход','primary',()=>{
+    if(!canReplay()||!freeze||replay)return;
+    undo.push(state);redo.length=0;wonHere=false;replay=freeze;state=freeze.state;firstTurn=false;replayTicks=0;paint();tools();
+    message('Повторяем ту же заморозку…');
+  });
+  replayAction.append(replayButton);
+  function canReplay(){return mode==='play'&&!!freeze&&has('melt-now')}
+  function syncReplay(){
+    replayAction.hidden=!canReplay();
+    replayButton.setAttribute('aria-disabled',String(!!replay));
+  }
   let publicationVerified=false;
   let progressSound=-1,lastFlockCue=-Infinity;
+  let wonHere=false;
   let pendingMelt:ReturnType<typeof setTimeout>|undefined;
   const clearMelt=()=>{clearTimeout(pendingMelt);pendingMelt=undefined};
   function trackProgress(){
@@ -159,14 +222,16 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     }
     trackProgress();
     if(state.won&&!prior.won)sound.cue('win',{world:soundWorld});
+    else if(starfall&&starfallLost(state)&&!starfallLost(prior))sound.cue('lose',{world:soundWorld});
     else if(state.error==='limit'&&!prior.error)sound.cue('lose',{world:soundWorld});
   }
   const message=(text:string)=>{if(text!==tips.textContent){tips.textContent=text;if(!playingDemo)say(text)}};
-  const objective=drive?'Загнать овечек в загон':herd?'Привести стаю к гнезду':builder?'Дойти до флажка':
+  const objective=starfall?'Отведи гостей в кафе и собери три звезды':hedgehog?'Собери светлячков и освободи ёжика':drive?'Загнать овечек в загон':herd?'Привести стаю к гнезду':builder?'Дойти до флажка':
     reef?'Спасти рыбок':mail?'Доставить письмо':'Доставить мороженое';
-  const victory=drive?'Все овечки в загоне!':herd?'Вся стая дома!':builder?'Флажок достигнут!':
+  const victory=starfall?'Оба гостя получили звёздное мороженое!':hedgehog?'Ёжик добежал до норки!':drive?'Все овечки в загоне!':herd?'Вся стая дома!':builder?'Флажок достигнут!':
     reef?'Рыбки в безопасности!':mail?'Письмо доставлено!':'Заказ доставлен!';
-  const rule=()=>drive?'Овечки отходят от тебя, когда ты к ним приближаешься.':
+  const rule=()=>starfall?(game.presentation.hints?.at(-1) ?? 'Уводи гостей из-под теней.'):
+    hedgehog?'Клетка откроется сама, когда соберёшь достаточно светлячков.':drive?'Овечки отходят от тебя, когда ты к ним приближаешься.':
     herd&&!has('freeze')?'Дракончики идут за героем, пока он рядом.':
     timedDelivery?'Одни гости принимают заказ днём, другие — ночью.':
     has('melt-now')?'На солнце лёд тает, а в тени держится.':
@@ -177,7 +242,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     'Чтобы забрать '+unit+', удерживай палец у станции.';
   function updateSummary(){
     goal.textContent=[reef?'Черепаха':'Дракон',objective,rule().replace(/\.$/,'')].join(' · ');
-    finish.replaceChildren(node('strong',owner?nickname??'':publicEntry?.author??''),node('p',rule()),publicationStatus);
+    finish.replaceChildren(node('strong',owner&&!creditLine?nickname??'':''),node('p',rule()),publicationStatus);
   }
   function cellOf(kind:SimObject['kind']){const o=state.objects.find(x=>x.kind===kind);return o?position(o):-1}
   function objectAt(cell:number){return state.objects.find(o=>o.kind!=='hero'&&position(o)===cell)}
@@ -210,11 +275,11 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     return goals.has(state.hero)||stepToward(game,state,goals)!==undefined;
   }
   function begin(cell:number,hold=false){
-    if(mode!=='play'||busy||state.won||state.error||cell<0||cell>=w*h||replay)return;
+    if(mode!=='play'||busy||state.won||state.error||cell<0||cell>=w*h||replay)return false;
     if(!reachable(cell)){
       message(drive?'Здесь овечки не пройдут. Попробуй подойти к ним с другой стороны.':
         kid&&herd?'Здесь стае не пройти. Поищи путь к гнезду.':'Сюда пока нет пути. Сделай переправу.');
-      return;
+      return false;
     }
     firstTurn=false;
     undo.push(state);if(undo.length>80)undo.shift();redo.length=0;
@@ -223,7 +288,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
       const prior=state,result=tick(game,state,{cell:null,down:false});
       state=result.state;playTick(prior,result);
     }
-    advance();
+    advance();return true;
   }
   function end(){held=false;pointer=-1;if(target!==null&&objectAt(target)?.kind==='source'&&state.down)target=null}
   // A demonstration has its own clock and inventory. Only the player's state is persisted.
@@ -284,6 +349,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
       if(!replay){
         freeze={cell:goal!,state:prior};
         if(kid&&owner)saveFreeze(id,freeze);
+        syncReplay();
       }
       const left=state.objects[state.heroIndex].vars.count??0;
       message(fired('melt-now')?(iceBuilder?'Солнце растопило лёд! Дождись ночи и положи льдины к флагу.':'Солнце растопило лёд! Найди тень или дождись ночи.'):
@@ -308,7 +374,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     }else if(goal!==null){
       if(state.hero===goal||(interact&&(!held||kind!=='source'))||(!reachable(goal)&&state.hero===prior.hero))target=null;
     }
-    if(state.won){resetInput();message(victory);tools()}
+    if(state.won){wonHere=true;resetInput();message(victory);tools()}
     if(state.error==='limit'){resetInput();message('Время вышло. Попробуй ещё раз.');tools()}
     paint();
   }
@@ -328,6 +394,8 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   }
   function artwork(kind:string){
     if(kind==='source'&&!mail&&!reef)return draw('shop');
+    if(starfall&&(kind==='shade'||kind==='star'))return node('span',kind==='shade'?'◉':'★','walk-starter-glyph');
+    if(hedgehog&&(kind==='star'||kind==='house'))return node('span',kind==='star'?'✦':'⌂','walk-starter-glyph');
     if(kind==='shade')return draw('pine');
     if(kind==='ice'||(kind==='stock'&&iceBuilder))return draw('ice');
     if(kind==='water')return draw('water');
@@ -340,6 +408,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   function paint(){renderFrame(state,target)}
   function renderFrame(state:SimState,target:number|null){
     const inventory=state.objects[state.heroIndex].vars.count??0;
+    syncCafeShortcuts();
     const heat=state.objects[state.heroIndex].vars.heat??0;
     const night=heat>=DAY;
     const source=state.objects.find(o=>o.kind==='source');
@@ -364,6 +433,19 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
       warming.textContent=progress?'Готовность '+progress+' / '+COOK:reef||mail?'Неси к цели':thermal;
       warming.classList.toggle('hot',!night&&has('melt-now'));
     }
+    if(starfall){
+      score.textContent='Звёзды '+inventory+' / 3';
+      time.textContent='Гости в кафе '+state.objects.filter(o=>o.kind==='friend'||o.kind==='served').length+' / 2';
+      task.textContent=starfallMessage(state);
+      meter.hidden=warming.hidden=true;
+    }else if(hedgehog){
+      const need=game.rules.find(r=>r.id==='hedgehog-open')?.if?.[0]?.value;
+      score.textContent='Светлячки '+inventory+' / '+need;
+      task.textContent=state.won?'Ёжик уже в норке':inventory>=Number(need)?'Клетка открыта':'Клетка пока закрыта';
+      meter.hidden=warming.hidden=true;
+    }
+    drawInvite.hidden=!(kid&&owner&&mode==='play'&&state.won&&wonHere&&!game.presentation.heroArt&&
+      root.dataset.theme==='cafe'&&!has('melt-now'));
     board.classList.toggle('dark',night);
     const route=new Set<number>();
     if(target!==null){
@@ -428,9 +510,13 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     hero.style.left=100*(state.hero%w)/w+'%';hero.style.top=100*Math.floor(state.hero/w)/h+'%';
     root.dataset.finished=String(state.won);root.dataset.position=String(state.hero);
     if(kid){
+      const completed=mode==='play'&&state.won&&wonHere;
+      stats.classList.toggle('walk-victorious',completed);
+      if(completed){score.textContent='✓ '+victory;meter.hidden=true}
+      else if(mode==='play'&&state.won)task.textContent='Прошлый результат';
       finish.hidden=mode!=='play'||!state.won;
       goal.hidden=mode!=='play'||state.won;
-      board.inert=mode==='hero'||mode==='author'||(mode==='play'&&state.won)||(mode==='edit'&&!delivery);
+      board.inert=mode==='hero'||mode==='author'||(mode==='play'&&state.won)||(mode==='edit'&&!layoutActive());
       board.classList.toggle('walk-cover',mode==='play'&&state.won);
     }
   }
@@ -451,7 +537,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   }
   board.append(hero);
   const reset=()=>{
-    state=startState(game);firstTurn=true;resetInput();replay=freeze=undefined;undo.length=redo.length=0;
+    state=startState(game);wonHere=false;firstTurn=true;resetInput();replay=freeze=undefined;undo.length=redo.length=0;
     clearMelt();lastFlockCue=-Infinity;trackProgress();
     if(kid&&owner)saveFreeze(id);
     message(game.presentation.hints?.[0]??'Выбери участок');paint();tools();
@@ -461,11 +547,12 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     if(kid)mapWindow.scrollLeft=hero.offsetLeft+hero.clientWidth/2-mapWindow.clientWidth/2;
   }
   function tools(){
+    syncReplay();
     actions.replaceChildren();
     quickAction.replaceChildren();
     if(!state.won&&!replay){
       const source=cellOf('source');
-      if(source>=0){
+      if(source>=0&&!starfall){
         const cook=button(reef?'Распутать сеть':mail?'Взять письмо':'Готовить · держи','primary',()=>{});
         cook.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;cook.setPointerCapture(e.pointerId);pointer=e.pointerId;begin(source,true)};
         cook.onpointercancel=cook.onpointerup=cook.onlostpointercapture=e=>{if(pointer===e.pointerId)end()};
@@ -473,19 +560,33 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
         cook.onkeyup=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();end()}};
         cook.onblur=end;cook.oncontextmenu=e=>e.preventDefault();
         (reef||mail?actions:quickAction).append(cook);
-        if(delivery)actions.append(button(reef?'К актинии':mail?'К адресату':'К гостю','quiet',()=>begin(cellOf('client'))));
+        if(delivery){
+          if(cafeShortcuts){quickAction.append(cafeUpper);actions.append(cafeLower)}
+          else actions.append(button(reef?'К актинии':mail?'К адресату':'К гостю','quiet',()=>begin(cellOf('client'))));
+        }
       }
       if(builder)actions.append(button(iceBuilder?'За льдиной':'За доской','primary',()=>begin(cellOf('stock'))),button('К флагу','quiet',()=>begin(cellOf('flag'))));
-      if(herd)actions.append(button(drive?'К загону':'К гнезду','quiet',()=>begin(cellOf('house'))));
+      if(herd&&!hedgehog)actions.append(button(drive?'К загону':'К гнезду','quiet',()=>begin(cellOf('house'))));
       for(const back of [true,false]){
         actions.append(button(back?'Отменить ход':'Вернуть ход','quiet',()=>{
           const from=back?undo:redo,to=back?redo:undo;
-          if(from.length){to.push(state);state=from.pop()!;resetInput();replay=undefined;clearMelt();lastFlockCue=-Infinity;trackProgress();paint();message('Ход восстановлен.')}
+          if(!from.length)return;
+          const wasWon=state.won;
+          to.push(state);state=from.pop()!;wonHere=false;resetInput();replay=undefined;
+          clearMelt();lastFlockCue=-Infinity;trackProgress();paint();
+          // A restored win is history, not a new win reached by playing.
+          if(wasWon!==state.won)tools();
+          message('Ход восстановлен.');
         }));
       }
     }
-    if(!state.won&&!replay&&(builder||cellOf('source')>=0))actions.append(button('Показать ход','quiet',firstMove));
+    if(!state.won&&!replay&&!starfall&&!cafeShortcuts&&(builder||cellOf('source')>=0)){
+      const help=button('Показать ход','quiet',firstMove);
+      // Put the existing example next to the hold gesture in the children's café.
+      (kid&&!playingDemo&&root.dataset.theme==='cafe'&&quickAction.childElementCount?quickAction:actions).append(help);
+    }
     actions.append(button(state.won?'Играть снова':'Сначала','quiet',reset));
+    syncCafeShortcuts();syncEditEntry();
   }
   async function request(task:()=>Promise<void>){
     if(busy)return;busy=true;alert.textContent='Сохраняем…';
@@ -496,7 +597,7 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
   }
   function adopt(saved:Saved,parentId:string|null){
     if(owner)saveRun(id,state);
-    baseGame=saved.game;id=saved.id;game=restoreLayout(baseGame,id,true);state=relocate(saved.state,game);parent=parentId;
+    wonHere=false;baseGame=saved.game;id=saved.id;game=restoreLayout(baseGame,id,true);state=relocate(saved.state,game);parent=parentId;
     grant=false;published=publicationFor(id);publicationVerified=false;publicationStatus.textContent='';
     if(kid&&published)void checkPublication();
     remember(id);history.replaceState(null,'',walkPath(id));resetInput();replay=undefined;
@@ -532,8 +633,10 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     });
   }
   function editPanel(){
-    const form=node('form'),input=node('input');input.placeholder='Лёд тает на солнце';
-    input.setAttribute('aria-label','Как изменить игру');input.maxLength=280;
+    const cafe=cafeEditor(),melted=has('melt-now');
+    const form=node('form'),input=node('input');input.placeholder=cafe?'Напиши правило своими словами':'Лёд тает на солнце';
+    input.setAttribute('aria-label',cafe?'Что изменить?':'Как изменить игру');input.maxLength=280;
+    if(cafe&&!melted)form.append(node('h2','Что изменить?'));
     form.append(input,button('Проверить','primary'));
     if(voiceAvailable(localVoice)){
       const mic=button('Голосом','quiet',()=>{
@@ -544,7 +647,10 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
         if(mic.getAttribute('aria-pressed')==='true')recording=next;
       },'mic');
       mic.setAttribute('aria-pressed','false');
-      form.append(mic);
+      const privacy=node('small','Голос может уйти в интернет. Не называй имя и адрес.','input-note');
+      privacy.id='walk-voice-privacy-'+ ++walkVoiceNoticeId;
+      mic.setAttribute('aria-describedby',privacy.id);
+      form.append(mic,privacy);
     }
     const output=node('div',undefined,'walk-preview');
     function preview(text:string){
@@ -578,7 +684,12 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
           if(customized()&&!saveLayout(next.id,game))throw Error('Не удалось перенести карту. Исходная версия осталась.');
           beforeEdit={game:baseGame,id,state};afterEdit={game:next.game,id:next.id,state};
           if(kid)saveFreeze(next.id,freeze);
-          adopt(afterEdit,id);message(freeze?'Новое правило сохранено. Повтори ход у воды.':'Новое правило сохранено. Проверь его у воды.');
+          adopt(afterEdit,id);message(canReplay()?'Новое правило сохранено. Нажми «Повторить мой ход».':'Новое правило сохранено. Проверь его у воды.');
+          if(canReplay())requestAnimationFrame(()=>{
+            if(!live||id!==next.id||busy||!canReplay())return;
+            replayAction.scrollIntoView({block:'nearest'});
+            replayButton.focus({preventScroll:true});
+          });
         })));
       if(kid)output.append(button('Отменить прогноз','quiet',()=>{
         output.replaceChildren();
@@ -588,31 +699,55 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     }
     input.oninput=()=>output.replaceChildren();
     form.onsubmit=e=>{e.preventDefault();preview(input.value.trim())};
-    if(has('freeze'))extra.append(form,button('Лёд тает на солнце','quiet',()=>preview('Лёд тает на солнце')),output);
+    if(has('freeze')&&(!cafe||!melted))extra.append(form,button('Лёд тает на солнце','quiet',()=>preview('Лёд тает на солнце')),output);
     const editingId=id;
-    extra.append(ruleEditor({ ...item, id, parentId: parent, game: baseGame } as V6Draft, next => {
+    const moreRules=ruleEditor({ ...item, id, parentId: parent, game: baseGame } as V6Draft, next => {
       if(!live||id!==editingId)return;
       beforeEdit={game:baseGame,id,state};
       afterEdit={game:next.game,id:next.id,state:startState(next.game)};
       adopt(afterEdit,id);
       message('Правило сохранено. Попробуй сыграть снова.');
-    },undefined,()=>dirty||customized()?'Сначала сохрани карту или отмени перемещение.':undefined));
-    if(beforeEdit&&id!==beforeEdit.id)extra.append(button('Отменить правку','quiet',()=>{if(beforeEdit)adopt(beforeEdit,beforeEdit.game.revision.parent)}));
-    if(afterEdit&&id!==afterEdit.id)extra.append(button('Вернуть правку','quiet',()=>{if(afterEdit)adopt(afterEdit,afterEdit.game.revision.parent)}));
+    },undefined,()=>dirty||customized()?'Сначала сохрани карту или отмени перемещение.':undefined);
+    const otherField=moreRules.querySelector('input');
+    if(cafe&&!melted){
+      const details=node('details');
+      details.append(node('summary','Другие правила'),moreRules);
+      extra.append(details);
+    }else{
+      if(cafe&&otherField){
+        otherField.setAttribute('aria-label','Что изменить?');
+        otherField.placeholder='Напиши правило своими словами';
+        extra.append(node('h2','Что изменить?'));
+      }
+      extra.append(moreRules);
+    }
+    if(beforeEdit&&id!==beforeEdit.id)extra.append(button('Отменить правку','quiet',()=>{
+      if(!beforeEdit)return;
+      adopt(beforeEdit,beforeEdit.game.revision.parent);message('Правка отменена.');
+    }));
+    if(afterEdit&&id!==afterEdit.id)extra.append(button('Вернуть правку','quiet',()=>{
+      if(!afterEdit)return;
+      adopt(afterEdit,afterEdit.game.revision.parent);
+      message(canReplay()?'Правка возвращена. Нажми «Повторить мой ход».':'Правка возвращена.');
+    }));
     if(parent)extra.append(link('Открыть прошлую версию',walkPath(parent),'button quiet'));
-    if(has('melt-now')){
-      form.nextElementSibling?.remove();
-      if(!editor)form.remove();
+    if(melted){
+      if(cafe)extra.append(output);
+      else{
+        form.nextElementSibling?.remove();
+        if(!editor)form.remove();
+      }
       output.textContent='Днём лёд тает на солнце. В тени и ночью он держится.';
     }
-    if(editor)input.placeholder='Перенеси '+label('source')+' в ряд 1, место 2';
+    if(editor&&!cafe)input.placeholder='Перенеси '+label('source')+' в ряд 1, место 2';
+    return cafe&&melted?otherField:input;
   }
   function author(){
     const summary=node('div',undefined,'walk-credits');
     const original=game.revision.edit==='copy';
     summary.append(node('h2',owner?(original?'Моя копия':'Моя игра'):'Игра из ленты'));
     const classicRule=iceBuilder?(has('melt-now')?'Днём пролёты тают. Ночью проложи мост к флажку.':'Льдины со склада превращают ручей в мост.'):herd&&has('freeze')?'Порции замораживают воду. Веди стаю через лёд.':has('melt-now')?'На солнце лёд тает. Тень и ночь сохраняют переправу.':has('freeze')?'Можно открыть короткий путь или обойти воду.':builder?'Доски превращаются в мосты.':'Дракончики следуют за героем к гнезду.';
-    summary.append(node('p',kid?rule():classicRule));
+    summary.append(node('p',kid||starterWalk?rule():classicRule));
     for(const o of game.world.objects.filter(o=>o.kind==='source'||o.kind==='client')){
       const origin=baseGame.world.objects.find(x=>x.id===o.id);
       const moved=origin&&(origin.x!==o.x||origin.y!==o.y);
@@ -700,33 +835,57 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
       if (leaveMoon !== close) release();
     } catch { detail.textContent = 'Не удалось открыть 3D. Твой ход на поле сохранён.'; }
   }
+  function openLayout(panel:HTMLElement){
+    editor=layoutEditor(board,panel,game,state,(preview,changed)=>{
+      dirty=changed;
+      extra.querySelector(':scope > .walk-preview')?.replaceChildren();
+      const original=state;state=preview;paint();state=original;meter.hidden=true;
+    },saveMap);
+    board.inert=false;
+  }
+  function mapDetails(){
+    const mapEditor=node('details'),panel=node('div',undefined,'walk-layout');
+    mapEditor.append(node('summary','Карта: перенести предметы'),panel);
+    mapEditor.addEventListener('toggle',()=>{
+      if(!live||mode!=='edit'||!mapEditor.isConnected)return;
+      if(mapEditor.open){if(!editor)openLayout(panel);return}
+      if(dirty){
+        mapEditor.open=true;
+        alert.textContent='Сначала сохрани перемещение или отмени его.';
+        return;
+      }
+      editor?.dispose();editor=undefined;panel.replaceChildren();paint();
+    });
+    extra.append(mapEditor);
+  }
   function show(next:typeof mode){
     if (busy && (next === 'edit' || next === 'hero')) return;
     if (next === 'hero' && dirty) { alert.textContent = 'Сначала сохрани карту или отмени перемещение.'; return; }
     recording?.cancel();dirty=false;
     if(editor){editor.dispose();editor=undefined;paint()}
-    mode=next;if(mode!=='play')clearMelt();resetInput();extra.replaceChildren();tabs.replaceChildren();
+    mode=next;if(mode!=='play')clearMelt();resetInput();extra.replaceChildren();tabs.replaceChildren();editTab=undefined;
     for(const [key,name] of [['play','Игра'],['edit','Редактор'],['hero','Герой'],['author','Авторство']] as const){
       if(playingDemo)break;
       if (key === 'hero' && !owner) continue;
-      if(key==='edit'&&(!owner||(!delivery&&!has('freeze'))))continue;
+      if(key==='edit'&&(!owner||(!delivery&&!has('freeze')&&!starterWalk)))continue;
       const b=button(name,'quiet',()=>show(key));b.setAttribute('aria-pressed',String(key===mode));tabs.append(b);
+      if(key==='edit')editTab=b;
     }
     root.insertBefore(extra, owner&&mode!=='play'?stats:alert);
     quickAction.hidden=mode!=='play';
-    actions.hidden=mode!=='play';board.inert=mode!=='play'&&!(mode==='edit'&&delivery);
+    syncReplay();
+    actions.hidden=mode!=='play';board.inert=mode!=='play'&&!(mode==='edit'&&layoutActive());
     instruction.hidden=mode!=='play';
     meter.hidden=mode!=='play'||!has('cook');
-    if(mode==='edit'&&delivery){
-      const panel=node('div',undefined,'walk-layout');
-      extra.append(panel);
-      editor=layoutEditor(board,panel,game,state,(preview,changed)=>{
-        dirty=changed;
-        extra.querySelector(':scope > .walk-preview')?.replaceChildren();
-        const original=state;state=preview;paint();state=original;meter.hidden=true;
-      },saveMap);
+    let field:HTMLInputElement|null|undefined;
+    if(mode==='edit'){
+      if(delivery&&!cafeEditor()){
+        const panel=node('div',undefined,'walk-layout');
+        extra.append(panel);openLayout(panel);
+      }
+      field=editPanel();
+      if(cafeEditor())mapDetails();
     }
-    if(mode==='edit')editPanel();
     if (mode === 'hero' && owner) {
       const currentId = id;
       const panel = heroStudio(id, game.presentation.heroArt, hero.getBoundingClientRect().width * .87, next => {
@@ -748,26 +907,29 @@ export function mountWalk(page:HTMLElement,item:Entry,navigate:(path:string)=>vo
     if (mode === 'play' && art && !document.documentElement.dataset.hiddenWorlds?.split(' ').includes('moon')) {
       extra.append(button('Герой в 3D', 'quiet', () => void visitMoon(art)));
     }
-    if(mode==='play'&&freeze&&has('melt-now'))extra.append(button('Повторить мой ход','quiet',()=>{
-      if(!freeze||replay)return;undo.push(state);replay=freeze;state=freeze.state;firstTurn=false;replayTicks=0;paint();tools();
-      message('Повторяем ту же заморозку…');
-    }));
+    syncEditEntry();
     if(kid)paint();
+    return field;
   }
   if(owner)published=publicationFor(id);
   if(kid&&published)void checkPublication();
   root.append(title);
   if(!playingDemo)root.append(tabs);
   if(kid)root.append(goal);
-  root.append(stats,quickAction,kid?map:board,meter,instruction);
+  if(creditLine)root.append(node('p',creditLine,'walk-credit'));
+  root.append(stats,replayAction,quickAction,kid?map:board,meter,instruction);
   if(kid){updateSummary();root.append(finish)}
   root.append(actions,extra,alert);page.append(root);
+  stats.after(drawInvite);
   const saved=owner?readRun(id,game):undefined;
   if(saved){
     state=saved;trackProgress();
     if(kid)freeze=readFreeze(id,game);
     firstTurn=saved.hero===startState(game).hero&&!saved.won&&!saved.objects[saved.heroIndex].vars.count;
-    paint();tools();message(saved.won?(kid?victory:'Цель выполнена!'):'Продолжаем с сохранённого места.');
+    paint();tools();
+    // A saved finish may predate the current rule. Do not announce a new win on reload.
+    if(kid&&saved.won)tips.textContent=canReplay()?'Нажми «Повторить мой ход».':'Хочешь сыграть ещё раз? Нажми «Играть снова».';
+    else message(saved.won?'Цель выполнена!':'Продолжаем с сохранённого места.');
   }else reset();
   show('play');
   centerHero();

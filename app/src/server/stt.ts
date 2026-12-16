@@ -12,6 +12,9 @@ export interface SttOptions {
   sttFetch?: typeof fetch;
 }
 
+// Whisper на тишине возвращает известные концовки титров. Отбрасываем только их целиком, не любую речь о субтитрах.
+const invented = /^(?:продолжение следует|спасибо за просмотр|субтитры (?:сделал|делал|создавал|подогнал) dimatorzok|редактор субтитров [а-яё]\. ?[а-яё]+(?:\.? корректор [а-яё]\. ?[а-яё]+)?)$/iu;
+
 async function transcript(response: Response) {
   if (!response.ok) {
     await response.body?.cancel();
@@ -19,7 +22,8 @@ async function transcript(response: Response) {
   }
   const { text } = await response.json();
   if (typeof text !== 'string') throw unavailable();
-  return text.trim();
+  const heard = text.trim();
+  return invented.test(heard.replace(/^[\s«"]+|[\s.!?…»"]+$/gu, '')) ? '' : heard;
 }
 
 export async function transcribe(req: IncomingMessage, options: SttOptions) {

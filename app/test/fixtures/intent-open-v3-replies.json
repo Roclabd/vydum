@@ -1,0 +1,5 @@
+[
+  {"hero":{"name":"Барсук","icon":"fox"},"objects":[{"name":"жёлудя","icon":"berry","kind":"collectible","count":3},{"name":"калитка","icon":"bridge","kind":"door"}],"rules":[{"when":"жёлудя","if":{},"then":"собраны"},{"when":"калитка","if":{"жёлудя":3},"then":"открыта"}],"auto":true,"changed":[]},
+  {"hero":{"name":"сова","icon":"fox"},"objects":[{"name":"линзы","icon":"star","kind":"collectible","count":2},{"name":"маяк","icon":"mill","kind":"goal"}],"rules":[{"when":"линзы","if":{},"then":"собраны"},{"when":"маяк","if":{"линзы":2},"then":"зажжён"}],"auto":false,"changed":[]},
+  {"hero":{"name":"хомяк","icon":"cat"},"objects":[{"name":"пуговицы","icon":"star","kind":"collectible","count":2},{"name":"нитку","icon":"beam","kind":"collectible"},{"name":"варежку","icon":"mill","kind":"goal"}],"rules":[{"when":"пуговицы","if":{},"then":"собраны"},{"when":"нитку","if":{},"then":"взята"},{"when":"варежку","if":{"пуговицы":2,"нитку":1},"then":"зашита"}],"auto":false,"changed":[]}
+]

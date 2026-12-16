@@ -1,3 +1,4 @@
+import { windMailTasks } from '../v6/wind-mail.ts';
 import { validateV6, type GameV6 } from '../v6/contract.ts';
 import { tokenize } from '../mix/intent.ts';
 import { gentle, guide } from './guidance.ts';
@@ -12,8 +13,10 @@ import { gen2 } from './gen2.ts';
 import { variants } from './variants.ts';
 import { launch } from './launch.ts';
 import { scenes } from './scenes.ts';
+import { easyMemory, isMemory, memory, memoryGoal } from './memory.ts';
+import { underwater, underwaterGoal } from './underwater.ts';
 
-const tasks = { ...launch, ...scenes, ...expeditions, ...gen2, ...variants, ...travel, ...workshop, ...garden, ...field };
+const tasks = { ...launch, ...scenes, ...expeditions, ...gen2, ...variants, ...travel, ...workshop, ...garden, ...field, ...underwater, ...memory, ...windMailTasks };
 export type PuzzleId = `turn-${keyof typeof tasks}`;
 export const puzzles = new Map((Object.entries(tasks) as [keyof typeof tasks, Task][]).map(([name, task]) => {
   const { labels, next, states } = compile(task);
@@ -56,9 +59,19 @@ export function puzzleMatches(text: string): Puzzle[] {
   const normalized = text.replace(/(?<![\p{L}\d])2(?![\p{L}\d])/gu, 'два')
     .replace(/(?<![\p{L}\d])3(?![\p{L}\d])/gu, 'три')
     .replace(/(?<![а-я])не\s+(?:пере)?пута[а-я]*/giu, 'разные');
-  const said = tokenize(normalized).filter(w => !w.negated).map(w => w.raw.toLowerCase().replace(/ё/g, 'е')).join(' ');
-  const matches = [...puzzles.values()].filter(p => p.cues.every(re => re.test(said)));
+  const words = tokenize(normalized);
+  const said = words.filter(w => !w.negated).map(w => w.raw.toLowerCase().replace(/ё/g, 'е')).join(' ');
+  const refused = words.filter(w => w.negated).map(w => w.n);
+  const dive = underwaterGoal(said, refused);
+  const recall = memoryGoal(said, refused);
+  const matches = [...puzzles.values()].filter(p => {
+    if (isMemory(p.id)) return p.id === 'turn-' + recall;
+    if (Object.hasOwn(underwater, p.id.slice(5))) return p.id === 'turn-' + dive;
+    return p.cues.every(re => re.test(said));
+  });
   const weaker = new Set(matches.flatMap(p => refines[p.id] ?? []));
+  if (dive) weaker.add('turn-dive');
+  if (recall === 'colourmemory' && !/двойник|прошл|копия|плит/.test(said)) weaker.add('turn-ghost');
   // Маяк на берегу не превращает регату в задачу про строительство.
   if (matches.some(p => p.id === 'turn-sail') && !/(?<![а-я])стро|башн|подпор|блок/.test(said)) weaker.add('turn-tower');
   // Обгон под парусом не означает уклонение на автотрассе.
@@ -111,6 +124,13 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 
 function adjusted(task: Puzzle, level: Difficulty) {
   if (level !== 'easy') return task;
+  // В игре на память ошибка должна быть видна: gentle скрыл бы вторую несовпавшую карту.
+  // Делаем задание короче, не выбирая ответы за игрока.
+  if (isMemory(task.id)) {
+    const shorter = easyMemory[task.id.slice(5) as keyof typeof easyMemory];
+    const { labels, next, states } = compile(shorter);
+    return { ...task, ...shorter, labels, next, states, rules: () => turnRules(task.id, next) };
+  }
   if (task.id !== 'turn-stars') return gentle(task);
   // Последовательность уже не сбрасывает звёзды. В Easy ранняя попытка
   // пройти открывает подсказку и счётчик, но не сокращает путь до ворот.
@@ -241,6 +261,7 @@ export function experimentalScene(id: PuzzleId) {
 export function preferPuzzle(id: PuzzleId, text: string) {
   // Карточки с циклом редактируются в пошаговой задаче. Для свободной
   // программы и почты по следам сохраняем поле с очередью команд.
+  if (isMemory(id) || Object.hasOwn(underwater, id.slice(5))) return true;
   return Object.hasOwn(launch, id.slice(5)) || experimentalScene(id) || ['turn-tables', 'turn-harbor', 'turn-backtrack', 'turn-current', 'turn-pollinate', 'turn-cookbook'].includes(id) ||
     id === 'turn-sensor' || (id === 'turn-stamps' && /карточ|цикл/iu.test(text));
 }

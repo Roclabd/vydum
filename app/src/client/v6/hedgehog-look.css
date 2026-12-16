@@ -1,0 +1,68 @@
+/* Only the rescue card: use the same artwork before and after the rescue. */
+.walk-game[data-theme=hedgehog] .walk-grid {
+  background-color: #e0ebc8;
+}
+.walk-game[data-theme=hedgehog] .walk-follower:is(.walk-baby, .walk-friend) {
+  background: url(../assets/hedgehog-look/hedgehog.svg) center / 89% auto no-repeat;
+  scale: 1;
+  filter: drop-shadow(0 1px 0 #fff6db);
+}
+.walk-game[data-theme=hedgehog] .walk-follower.walk-friend {
+  background-position: center 70%;
+  background-size: 75% auto;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=star] {
+  --rescue-piece: url(../assets/hedgehog-look/firefly.svg);
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=served] {
+  --rescue-piece: url(../assets/hedgehog-look/firefly.svg);
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=wall] {
+  --rescue-piece: url(../assets/hedgehog-look/bush.svg);
+  background-color: #c2dcb2;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=shade] {
+  background: #b6d79d url(../assets/hedgehog-look/shortcut-bush.svg) center / 91% auto no-repeat;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=shade] > svg {
+  visibility: hidden;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=rock] {
+  --rescue-piece: url(../assets/hedgehog-look/cage-closed.svg);
+  background-color: #efdabc;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=bridge] {
+  --rescue-piece: url(../assets/hedgehog-look/trail.svg);
+  background-color: #f0dfab;
+}
+/* The gate is still at (1, 0) in both saved variants; the other bridges are shortcuts. */
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=bridge][data-cell="1"] {
+  --rescue-piece: url(../assets/hedgehog-look/cage-open.svg);
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=house] {
+  --rescue-piece: url(../assets/hedgehog-look/burrow.svg);
+  background-color: #eac994;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=tree] {
+  --rescue-piece: url(../assets/hedgehog-look/oak.svg);
+  background-color: #c2dcb2;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button:is(
+  [data-kind=star], [data-kind=served], [data-kind=wall], [data-kind=rock],
+  [data-kind=bridge], [data-kind=house], [data-kind=tree]
+) > :is(.walk-starter-glyph, .walk-sprite) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--rescue-piece) center / 90% auto no-repeat;
+  color: transparent;
+  filter: none;
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=served] > .walk-sprite {
+  background-size: 61% auto;
+  filter: grayscale(1) opacity(.45);
+}
+.walk-game[data-theme=hedgehog] .walk-grid > button[data-kind=house] > .walk-starter-glyph {
+  background-position: center 32%;
+}

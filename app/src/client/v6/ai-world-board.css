@@ -1,0 +1,201 @@
+/* Обложка из того же альбома, что и у прогулочной карты. */
+.ai-world-board {
+  width: min(100%, 410px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: #172f57;
+  font-weight: 720;
+  line-height: 1.3;
+}
+.awb-status {
+  min-height: 46px;
+  font-size: .85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  border: 1px solid #dcd5c6;
+  background: #fffdf6;
+}
+.awb-status > span:first-child::first-letter { text-transform: uppercase; }
+.awb-count { background: #ffdf79; padding: 4px 8px; border-radius: 8px; white-space: nowrap; font-size: .8rem; }
+.awb-status.ai-world-result { justify-content: center; font-size: 1.05rem; }
+.ai-world-board[data-end=win] .awb-status { background: #ffdf79; border-color: #edbe2e; }
+.ai-world-board[data-end=lose] .awb-status { background: #ffe2ce; border-color: #f89168; }
+.awb-frame {
+  background: #c9e6ac url('../assets/landscapes.webp') no-repeat;
+  background-size: 400% 400%;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px #70401429, 0 3px #ab835b;
+  padding: 7px;
+  isolation: isolate;
+}
+.awb-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  aspect-ratio: var(--cols) / var(--rows);
+  border-radius: 12px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
+}
+.awb-tile {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 15%;
+  background: #fffdf568;
+  box-shadow: inset 0 0 0 1px #fffdef56, inset 0 -3px #57524728;
+  border: 1px solid #51413115;
+  padding: 0;
+  touch-action: manipulation;
+  min-width: 0;
+  min-height: 0;
+  color: #193ca7;
+}
+.awb-tile:focus-visible { z-index: 4; outline-offset: -3px; }
+.awb-tile[data-dir]:not([data-dir=""]) { background-color: #fffcdd; box-shadow: inset 0 0 0 2px #2857df, inset 0 -5px #4460a535; }
+.awb-map .awb-tile[data-zone=sun] { background-color: #ffe280; }
+.awb-map .awb-tile[data-zone=fire] { background-color: #ff956c; }
+.awb-map .awb-tile[data-zone=water] { background-color: #80e5fa; }
+.awb-map .awb-tile[data-zone=shade] { background-color: #8185bc; }
+.awb-map .awb-tile[data-zone=field] { background-color: #7ce0ae; }
+.awb-tile > *, .awb-hero { position: absolute; pointer-events: none; }
+.awb-map {
+  --tile: calc(100cqw / var(--cols));
+}
+.awb-zone, .awb-thing, .awb-hero {
+  font: normal calc(var(--tile) * .56)/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  text-shadow: 0 1px 1px #51331a35;
+  white-space: nowrap;
+}
+.awb-zone { font-size: calc(var(--tile) * .42); }
+.awb-thing {
+  display: grid;
+  place-items: center;
+  inset: 9%;
+  border-radius: 50%;
+  background: #fffdf3d9;
+  box-shadow: 0 2px #765e413b;
+}
+.awb-tile[data-body=solid] .awb-thing {
+  border-radius: 28% 22% 24% 14%;
+  background: #36506ac9;
+  box-shadow: 0 3px #183349, inset 0 2px #fff7;
+}
+.awb-tile[data-body=push] .awb-thing {
+  border-radius: 14%;
+  background: #ffe6a4;
+  border: 2px dashed #884819;
+  box-shadow: 0 3px #884819;
+}
+.awb-tile:not([data-body=""]) .awb-zone, .awb-tile[data-hero=true] .awb-zone {
+  z-index: 4;
+  top: 0;
+  left: 0;
+  font-size: calc(var(--tile) * .32);
+}
+.awb-tile[data-hero=true] .awb-thing {
+  inset: 53% 0 0 53%;
+  z-index: 3;
+  font-size: calc(var(--tile) * .34);
+}
+.awb-tile.awb-goal { outline: 3px solid #ffbd1f; outline-offset: -3px; }
+.awb-goal .awb-flag {
+  z-index: 4;
+  right: 0;
+  top: 0;
+  width: 37%;
+  height: 37%;
+  border-radius: 50%;
+  color: #703609;
+  background: #ffda59;
+  padding: 2px;
+}
+.awb-map .awb-risk { background-color: #ffac8c; }
+.awb-risk .awb-warning {
+  top: 0;
+  right: 0;
+  width: 35%;
+  height: 35%;
+  display: grid;
+  place-items: center;
+  font: 900 calc(var(--tile) * .28)/1 sans-serif;
+  background: #951c2b;
+  color: #fff;
+  border-radius: 50%;
+  z-index: 4;
+}
+.awb-risk.awb-goal .awb-warning { right: auto; left: 0; }
+.awb-move .icon, .awb-cue { color: inherit; width: 26px; height: 26px; }
+.awb-map svg, .awb-pad svg { stroke-width: 2.7px; }
+.ai-world-board [data-dir=L] > .icon:not(.awb-flag) { rotate: 180deg; }
+.ai-world-board [data-dir=U] > .icon:not(.awb-flag) { rotate: -90deg; }
+.ai-world-board [data-dir=D] > .icon:not(.awb-flag) { rotate: 90deg; }
+.awb-tile:not([data-body=""]) .awb-cue, .awb-tile:not([data-zone=""]) .awb-cue {
+  width: 37%;
+  height: 37%;
+  bottom: 0;
+  right: 0;
+  color: white;
+  background: #204dd8;
+  border-radius: 50%;
+}
+.awb-hero {
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--tile) * .63);
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #b7eeff;
+  box-shadow: inset 0 0 0 3px #204dd8, 0 3px 4px #183fbd88;
+}
+.ai-world-board[data-end=win] .awb-hero {
+  background: #ffdf79;
+  box-shadow: inset 0 0 0 3px #a85400, 0 0 0 5px #ffe4789e;
+}
+.awb-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 7px;
+  padding-block: 2px 3px;
+}
+.awb-move {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0;
+  color: #fff;
+  background: #204dd8;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 3px #173491;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.awb-move:active { background: #173491; translate: 0 2px; }
+.ai-world-board:not([data-end=""]) .awb-move { background: #777d8e; box-shadow: 0 3px #464c60; }
+.awb-move[aria-disabled=true], .awb-tile[aria-disabled=true] { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .awb-new { animation: awb-appear .46s ease-out; }
+  @keyframes awb-appear {
+    0% { scale: .7; box-shadow: 0 0 0 4px #ffcd30; }
+    45% { scale: 1.12; box-shadow: 0 0 0 6px #fff3a2; }
+  }
+  .awb-hero { transition: transform .145s ease-out; }
+  .ai-world-board[data-end=win] .awb-hero { animation: awb-win .5s ease-out; }
+  .ai-world-board[data-end=win] .awb-status .icon { animation: awb-win .5s ease-out; }
+  @keyframes awb-win { 35% { scale: 1.13; rotate: -10deg; } 70% { rotate: 8deg; } }
+}

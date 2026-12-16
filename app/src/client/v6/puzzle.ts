@@ -1,17 +1,21 @@
 import {sound} from '../sound/runtime.ts';
 import type { V6Draft, V6Published } from '../../server/db.ts';
 import { puzzleShare } from './puzzle-share.ts';
+import { puzzlePicture } from './puzzle-picture.ts';
 import { startState, tick, type SimState } from '../../shared/v6/sim.ts';
 import { puzzleSequence, type Puzzle } from '../../shared/mechanics/puzzles.ts';
 import { guide, hintAfterStruggle } from '../../shared/mechanics/guidance.ts';
+import { isMemory, memoryButton } from '../../shared/mechanics/memory.ts';
 import { notes } from '../../shared/mechanics/workshop.ts';
 import { button, link, node } from '../ui.ts';
+import { hasWindPostmark, windPostmark, windPostmarkBoard, windPostmarkHint, windPostmarkWin } from './wind-postmark.ts';
 import './puzzle.css';
 
 export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzzles: Puzzle[],
   open: (draft: V6Draft) => void, signedIn: boolean, onWin?: () => void) {
   const game = item.game;
   const { states, table } = puzzleSequence(puzzles)!;
+  const postmark = puzzles.length === 1 && hasWindPostmark(puzzles[0].id, puzzles[0].labels[0]);
   const plan = guide(table);
   const positionOf = (state: SimState) => state.objects[state.heroIndex].vars.count ?? 0;
   const slot = 'turn.v1.' + item.id + '.' + puzzles.map(p => p.id).join('.');
@@ -36,6 +40,7 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
     if (current.won || current.error) return false;
     const puzzle = sceneAt(current)?.puzzle;
     if (!puzzle || !Number.isInteger(cell) || cell < 0 || cell >= puzzle.buttons.length) return false;
+    if (isMemory(puzzle.id) && !memoryButton(puzzle.id, puzzle.states[sceneAt(current).index], cell)) return false;
     if (!restoring && puzzle.id === 'turn-melody') play([cell]);
     const press = tick(game, current, { cell, down: true });
     history.push(tick(game, press.state, { cell, down: false }).state);
@@ -60,7 +65,10 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
       }
     }
   } catch { /* Хранилище может быть отключено. */ }
+  // Не возвращаем открытый образец ни в этой сцене, ни из следующей. «Сначала» — новая попытка.
+  const protectsMemory = () => history.slice(-2).some(s => isMemory((sceneAt(s)?.puzzle ?? puzzles[puzzles.length - 1]).id));
   const undo = button('Отменить ход', 'quiet', () => {
+    if (protectsMemory()) return;
     if (history.length > 1) { history.pop(); moves.pop(); }
     render();
   });
@@ -84,6 +92,10 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
   share.hidden = 'parentId' in item && !item.publicationId;
   panel.append(count, title, hint, plate, board, actions, tip, tools, share);
   let shown: Puzzle | undefined;
+  let picture: ReturnType<typeof puzzlePicture>;
+  const notice = node('p', undefined, 'turn-notice');
+  notice.setAttribute('aria-hidden', 'true');
+  actions.after(notice);
   let notifiedWin = false;
   page.append(panel);
   function render() {
@@ -93,7 +105,10 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
     if (shown !== puzzle) {
       shown = puzzle;
       title.textContent = puzzle.title;
-      hint.textContent = puzzle.hint;
+      hint.textContent = puzzle.hint + (postmark ? ' ' + windPostmarkHint : '');
+      picture?.element.remove();
+      picture = puzzlePicture(puzzle, move);
+      if (picture) board.before(picture.element);
       actions.replaceChildren(...puzzle.buttons.map((label, i) => button(label, 'primary', () => move(i))));
     }
     try {
@@ -108,7 +123,11 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
       plate.classList.toggle('passed', !!passed);
     }
     const maxMoves = game.limit?.by === 'moves' ? game.limit.max : undefined;
-    const hintMove = state.error || state.won ? undefined : hintAfterStruggle(plan, history.map(positionOf), maxMoves);
+    const recall = isMemory(puzzle.id);
+    if (recall && scene) actions.querySelectorAll('button').forEach((el, i) => {
+      el.hidden = !memoryButton(puzzle.id, puzzle.states[scene.index], i);
+    });
+    const hintMove = state.error || state.won || recall ? undefined : hintAfterStruggle(plan, history.map(positionOf), maxMoves);
     // A multi-stage sequence reserves the maximum button width. Use only a
     // real button on this stage, never a padded position from the guide table.
     suggestion = hintMove === undefined ? undefined : puzzle.buttons[hintMove];
@@ -118,11 +137,30 @@ export function mountPuzzle(page: HTMLElement, item: V6Draft | V6Published, puzz
     if (game.difficulty) count.textContent += game.difficulty === 'easy' ? ' · Легко' : ' · Сложно';
     listen.hidden = puzzle.id !== 'turn-melody';
     board.textContent = state.won ? '★  Получилось!' : state.error === 'limit' ? 'Ходы закончились. Попробуй ещё раз.' : scene?.label ?? '';
+    if (postmark && !state.error) {
+      const mark = windPostmark(history.map(position => {
+        const at = sceneAt(position);
+        return at?.puzzle.states[at.index];
+      }), state.won);
+      board.textContent = state.won ? windPostmarkWin(mark) : windPostmarkBoard(scene?.label ?? '', mark);
+    }
     board.classList.toggle('won', state.won);
+    // После победы показываем последний кадр игры, а не пустое начальное поле.
+    const last = state.won ? history.slice(0, -1).findLast(s => sceneAt(s)?.puzzle === puzzle) : state;
+    const drawn = last && sceneAt(last);
+    const frame = drawn && puzzle.states[drawn.index];
+    const cells = Array.isArray(frame) ? frame as number[] : undefined;
+    picture?.update(cells, state.won);
+    board.classList.toggle('described', !!picture && !state.won && !state.error);
+    // Отказ виден и без чтения полного описания поля.
+    notice.textContent = picture && !state.won && !state.error && puzzle.id !== 'turn-mirrors' && cells?.at(-1)
+      ? board.textContent!.split('\n').at(-1)! : '';
+    notice.hidden = !notice.textContent;
     actions.hidden = state.won || !!state.error;
     if (actions.hidden) restart.focus();
     if (state.won) share.hidden = false;
-    undo.disabled = history.length === 1;
+    undo.hidden = protectsMemory();
+    undo.disabled = undo.hidden || history.length === 1;
     const newWin = state.won && !notifiedWin;
     notifiedWin = state.won;
     if (newWin) onWin?.();

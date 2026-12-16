@@ -1,6 +1,19 @@
+import { asksCloudTrail, cloudDelay, createCloudTrail } from '../shared/cloud-trail.ts';
+import { starterCardGame } from '../shared/v6/starter-card-games.ts';
+import { starterCardFromText } from '../shared/v6/starter-card-list.ts';
+import { generatedAutoDoorRequested, localGeneratedAutoDoor } from '../shared/v6/generated-plan.ts';
+import { generatedCardFor, isGeneratedCard } from '../shared/v6/generated-cards.ts';
+import { generatedBackground } from './generated-background.ts';
+import { exactOutput, playableReplacement, previewOutput } from './generated-draft.ts';
+import { generatedIdeaHasPieces } from '../shared/v6/generated-plan.ts';
+import { generatedConditionText, generatedGames } from './generated-games.ts';
+import type { GeneratedProvider } from './generated-provider.ts';
+import { PublicationRateError } from './publication-budget.ts';
+import { antiFraudRule, createAntiFraudAudit } from './anti-fraud-audit.ts';
 import { localOwnerKey } from './owner-policy.ts';
+import { clientRateIp, hasRealIpHeader } from './client-ip.ts';
 import { rendererFor } from '../shared/v6/board.ts';
-import { actionChoices, choiceGame, replacementTopic, spaceChoices, studioChoices, templateChoices } from './clarification.ts';
+import { conditionIntent, conditionGame, actionChoices, choiceGame, conditionChoices, replacementTopic, spaceChoices, studioChoices, templateChoices } from './clarification.ts';
 import {moveSource} from '../shared/mechanics/edits.ts';
 import {activityForIdea} from '../shared/activity.ts';
 import {createActivity,editActivity} from './activity.ts';
@@ -34,6 +47,11 @@ import { HttpError } from './errors.ts';
 import { center, heroRaster, PALETTE } from '../shared/hero-art.ts';
 import { localGenerator, needsInterpretation, type Generator } from './generator.ts';
 import { playableAct, playableGame, playableMix, requireSafeText } from './moderation.ts';
+import { aiWorldRoutes, type AiWorldProvider, type AiWorldObserver, type AiWorldCritic } from './ai-world/routes.ts';
+import { questRoutes, type QuestTheme } from './quest/routes.ts';
+import { questArtRoutes, type QuestArtOptions } from './quest-art/http.ts';
+import { aiWorldBackdropRoutes, type AiWorldBackgroundService } from './ai-world/background.ts';
+import { legacyLocalAiCoverage, localAiCoverage } from './ai-world/local-coverage.ts';
 import { outOfScope, SCOPE_LABEL } from '../shared/scope.ts';
 import { diffPlans, planOf, summarizePlan } from '../shared/plan.ts';
 import { pickTemplate, templateById } from '../shared/templates.ts';
@@ -89,6 +107,8 @@ const sessionTtl = 30 * 24 * 60 * 60_000;
 const maxBody = 4096;
 // Новый вход принимает только ник из генератора (часть E): свободный текст отклоняется, сам ник сервер канонизирует.
 const voiceRequest = z.strictObject({ text: z.string().trim().min(1).max(VOICE_MAX) });
+const generatedMode = z.enum(['ai','draft','rules']);
+const generatedUpgradeRequest = z.strictObject({ text: z.string().trim().min(1).max(280) });
 const loginSchema = z.strictObject({ nickname: z.string().max(40) });
 const emptySchema = z.strictObject({});
 const savePublishRequest = saveWrite.pick({ revision: true });
@@ -97,7 +117,7 @@ const mixIdeaSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('mix'), text: z.string().trim().min(1).max(280), variant: z.number().int().min(0).max(15).optional() }),
   z.strictObject({ kind: z.literal('mix-plan'), plan: z.unknown(), level: z.number().int().min(0).max(3).optional() }),
   // version 4: фраза разбирается по смыслу (взаимодействие act1, пошаговая mix или честный выбор из двух).
-  z.strictObject({ kind: z.literal('invent'), text: z.string().trim().min(1).max(280), variant: z.number().int().min(0).max(15).optional() }),
+  z.strictObject({ kind: z.literal('invent'), text: z.string().trim().min(1).max(280), variant: z.number().int().min(0).max(15).optional(), generationMode:generatedMode.optional() }),
   z.strictObject({ kind: z.literal('act-plan'), plan: z.unknown(), level: z.number().int().min(0).max(3).optional() }),
 ]);
 const requestSchema = z.union([ideaSchema, mixIdeaSchema]);
@@ -114,11 +134,11 @@ const spaceRequestSchema = z.union([
   z.strictObject({ copyId: identifier }),
   z.strictObject({ remixId: identifier }),
 ]);
-// игра из общих компонентов (v6.1). Новая — по фразе; правка — своего черновика v6.1 словами.
+// TIM-150: игра из общих компонентов (v6.1). Новая — по фразе; правка — своего черновика v6.1 словами.
 const composeRequestSchema = z.union([
   z.strictObject({ choiceId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,80}$/) }),
   z.strictObject({baseId:identifier,sourceCell:z.number().int().min(0).max(255)}),
-  z.strictObject({ text: z.string().trim().min(1).max(280), seed: z.number().int().min(0).max(100_000).optional() }),
+  z.strictObject({ text: z.string().trim().min(1).max(280), seed: z.number().int().min(0).max(100_000).optional(), generationMode:generatedMode.optional() }),
   z.strictObject({ baseId: z.string().max(64), text: z.string().trim().min(1).max(280), preview: z.literal(true).optional() }),
 ]);
 // «Другой уровень» есть только у v2: тот же режим, свойства и закон, другое проверенное поле.
@@ -165,6 +185,38 @@ const routes = {
   asset: /^\/assets\/[A-Za-z\d_.-]+\.(?:js|css|png|woff2|svg|webp)$/,
 };
 
+const missingPage = Buffer.from(`<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Страница не найдена · Выдум</title>
+</head>
+<body>
+  <main>
+    <img src="/assets/vydum-mark-v2.svg" alt="Выдум" width="72" height="72">
+    <h1>Такой страницы нет</h1>
+    <p>Проверь адрес или вернись на главную.</p>
+    <p><a href="/">На главную</a></p>
+  </main>
+</body>
+</html>`);
+
+function wantsMissingPage(pathname: string, headers: IncomingMessage['headers']) {
+  if (pathname === '/api' || pathname === '/owner' || pathname === '/assets' ||
+      pathname.startsWith('/assets/') || /\.[^/]*\/?$/.test(pathname)) return false;
+  if (headers['sec-fetch-mode'] && headers['sec-fetch-mode'] !== 'navigate') return false;
+  if (headers['sec-fetch-dest'] && !['document', 'iframe', 'frame'].includes(headers['sec-fetch-dest'])) return false;
+  // A wildcard also arrives on scripts and programmatic fetches; require an explicit HTML preference.
+  return headers.accept?.split(',').some(entry => {
+    const [type, ...params] = entry.toLowerCase().split(';').map(part => part.trim());
+    if (type !== 'text/html') return false;
+    const quality = params.find(part => /^q\s*=/.test(part));
+    return quality === undefined || /^q\s*=\s*(?:1(?:\.0{0,3})?|0?\.[0-9]{1,3})$/.test(quality)
+      && Number(quality.split('=')[1]) > 0;
+  }) ?? false;
+}
+
 function json(res: ServerResponse, status: number, payload: object) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
@@ -205,7 +257,7 @@ function missing(): never {
   throw new HttpError(404, 'not_found', 'Игра недоступна.');
 }
 
-function rateLimiter() {
+function rateLimiter(reportLimit:ReturnType<typeof createAntiFraudAudit>) {
   const buckets = new Map<string, { count: number; expires: number }>();
   let cleanup = 0;
   return (key: string, max: number, duration: number) => {
@@ -216,11 +268,11 @@ function rateLimiter() {
     }
     let bucket = buckets.get(key);
     if (!bucket || bucket.expires <= now) {
-      if (buckets.size >= 10_000) throw new HttpError(429, 'rate_limit', 'Подожди немного и попробуй ещё раз.');
+      if (buckets.size >= 10_000) { reportLimit(antiFraudRule(key)); throw new HttpError(429, 'rate_limit', 'Подожди немного и попробуй ещё раз.'); }
       bucket = { count: 0, expires: now + duration };
       buckets.set(key, bucket);
     }
-    if (bucket.count >= max) throw new HttpError(429, 'rate_limit', 'Подожди немного и попробуй ещё раз.');
+    if (bucket.count >= max) { reportLimit(antiFraudRule(key)); throw new HttpError(429, 'rate_limit', 'Подожди немного и попробуй ещё раз.'); }
     bucket.count++;
   };
 }
@@ -239,7 +291,7 @@ async function withDeadline<T>(task: (signal: AbortSignal) => Promise<T>, signal
 const templateOf = (g: GameV6) => componentsOf(g).join('+');
 
 /**
- * Общий план новой версии для журнала владельца: движок, проверка победы, цели и число
+ * Общий план новой версии для журнала владельца (TIM-STUDIO-200 §3.2, §3.7): движок, проверка победы, цели и число
  * правил; у правки — разница с планом родителя по id (сцены, роли, цели, правила). Только id, без слов ребёнка.
  */
 function planNote(game: GameV6, before?: GameV6) {
@@ -254,6 +306,7 @@ function planNote(game: GameV6, before?: GameV6) {
 export function createApp(options: SttOptions & {
   store: Store;
   origin: string;
+  trustProxy?: boolean;
   dist: string;
   strategy?:Strategy;
   ownerKey?:string;
@@ -263,6 +316,17 @@ export function createApp(options: SttOptions & {
   spaceModels?: readonly SpaceModel[];
   /** Модели разбора замысла для сборщика механик (/api/v6/compose). Пусто — только библиотека и резерв. */
   specModels?: readonly SpecProvider[];
+  aiWorldEnabled?: boolean;
+  aiWorldProvider?: AiWorldProvider;
+  aiWorldObserve?: AiWorldObserver;
+  aiWorldCritic?: AiWorldCritic;
+  aiWorldArt?: AiWorldBackgroundService;
+  quests?: {themes:readonly QuestTheme[];provider?:AiWorldProvider;art?:QuestArtOptions};
+  generatedEnabled?: boolean;
+  generatedDrafts?: boolean;
+  generatedProvider?: GeneratedProvider;
+  generatedDailyCalls?: number;
+  generatedTimeoutMs?: number;
   generationTimeout?: number;
   /** Срок выбора плана v4 моделью (мс), по умолчанию 6000; не больше generationTimeout. */
   planTimeout?: number;
@@ -275,13 +339,36 @@ export function createApp(options: SttOptions & {
   voice?: Voice;
 }) {
   const { store, dist, generator = localGenerator } = options;
+  const generated = (options.generatedEnabled || options.generatedProvider) && generatedGames(store, options.generatedProvider,
+    options.generatedDailyCalls ?? 0, options.generatedTimeoutMs, options.generatedDrafts);
   const origin = new URL(options.origin);
   const https = origin.protocol === 'https:';
   if (!https && !(origin.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname))) {
     throw new Error('Нужен HTTPS либо адрес localhost');
   }
   const cookieName = https ? '__Host-vydum' : 'vydum_local';
-  const rate = rateLimiter();
+  const auditLimit = createAntiFraudAudit();
+  const rate = rateLimiter(auditLimit);
+  const aiWorld = options.aiWorldEnabled || options.quests ? aiWorldRoutes(() => store.aiWorlds,
+    options.aiWorldEnabled?options.aiWorldProvider:undefined, options.aiWorldObserve,
+    options.aiWorldEnabled?options.aiWorldCritic:undefined,
+    options.aiWorldEnabled?options.aiWorldArt:undefined) : undefined;
+  const quests = options.quests ? questRoutes(()=>store.quests,options.quests) : undefined;
+  const questCapability = quests ? { quests:true } : {};
+  const questArt = options.quests?.art ? questArtRoutes(()=>store.quests,options.quests.art) : undefined;
+  const aiWorldAvailable = Boolean(options.aiWorldEnabled && options.aiWorldProvider);
+  const aiWorldArt = options.aiWorldEnabled && options.aiWorldArt ? aiWorldBackdropRoutes(store.aiWorldBackground,
+    (scope,id,owner)=>scope==='owner'?!!owner&&!!store.aiWorlds.getDraft(owner,id):!!store.aiWorlds.getPublic(id)) : undefined;
+  const aiWorldCapability = options.aiWorldEnabled ? { aiWorldLibrary: true, ...(aiWorldAvailable ? { aiWorld: true } : {}), ...(aiWorldArt?{aiWorldArt:true}:{}) } : {};
+  function withLocalAiCoverage<T extends object>(text:string,body:T) {
+    return aiWorldAvailable ? { ...body, localCoverage: localAiCoverage(text,body) } : body;
+  }
+  function withLegacyLocalAiCoverage<T extends object>(text:string,body:T,covered=false) {
+    if (!aiWorldAvailable) return body;
+    // A matching catalogue theme is not evidence that a specific rule survived.
+    const localCoverage = legacyLocalAiCoverage(text,body) ?? (covered ? 'covered' : undefined);
+    return localCoverage ? {...body,localCoverage} : body;
+  }
   const pending = new Set<string>();
   const spacePlans = new Map<string, { fingerprint: string; answer: Promise<SpaceModelResult> }>();
   const images = options.images ?? createImageService({ config: null, store: memorySpriteStore() });
@@ -297,12 +384,20 @@ export function createApp(options: SttOptions & {
    * запреты из фразы отсекают план, поле проверяется. Не назван герой — выбор без подмены котом.
    */
   const engine=options.strategy;
+  const modelPermitted = (settings = engine?.get()) =>
+    !!options.generatedProvider && (!settings || settings.mode !== 'economy' &&
+      settings.maxCalls > 0 && ['configured','fable'].includes(settings.provider));
+  const background = generatedBackground(store,generated,modelPermitted,engine,options.generatedProvider?.mock);
+  // aiAttempts is the actual cost of this operation in calls, not the daily balance.
+  function withAiQuota<T extends object>(body: T) {
+    return v6On() && generated ? { ...body, aiQuota:generated.quota(modelPermitted()) } : body;
+  }
   const ownerKey=localOwnerKey(origin, options.ownerKey);
   const configured=[generator,options.reserve].filter((p):p is Generator=>!!p);
   type Stats={calls:number;checked:number;reuse:boolean;requests:number;tokens:number;reported:number;blocked:number};
   type Extra={via?:{entry:Entry;path:string;reason:string};rejected?:number;mock?:boolean;template?:string;coverage?:{engine:string|null;covered:string[];lost:string[];unknown:number;condition:boolean;full:boolean};plan?:ReturnType<typeof planNote>;pick?:TemplateNote};
   /**
-   * Единый учёт всех входов: запрошенный режим владельца, фактический путь, причина, вызовы
+   * Единый учёт всех входов (TIM-STUDIO-200 §3): запрошенный режим владельца, фактический путь, причина, вызовы
    * модели и задержка. Фраза ребёнка не хранится. Путь creative без единого обращения к модели записывается как
    * economy: вход собрал игру локально. Заголовок X-Vydum-Strategy — путь, который выбрала стратегия.
    */
@@ -326,7 +421,7 @@ export function createApp(options: SttOptions & {
     return {stats,extra};
   }
   /**
-   * Явный отказ: просьба вне возможностей Выдума — сеть с живыми людьми, личные
+   * Явный отказ (TIM-STUDIO-200 §3, п. 4 владельца): просьба вне возможностей Выдума — сеть с живыми людьми, личные
    * данные, чужие игры и герои, действия вне игры, жестокость. Ребёнок получает объяснение и что можно вместо этого;
    * владелец — строку журнала с причиной (без слов ребёнка). Модель не вызывается.
    */
@@ -359,9 +454,9 @@ export function createApp(options: SttOptions & {
     if (invention.fallback === 'hero') return choices();
     const save = (game: MixGame, source: MixMeta['source']) => {
       const { because, missing } = explainMix(intent, game);
-      return json(res, 201, store.save(owner, mixRecord(game, defaultMeta(game, {
+      return json(res, 201, withLegacyLocalAiCoverage(text,store.save(owner, mixRecord(game, defaultMeta(game, {
         source, missing, because, detail: intent.detail ?? undefined, heroPhrase: intent.heroPhrase,
-      })), null, key));
+      })), null, key)));
     };
     const providers = choicesOfModel.filter(p=>p.planMix);
     for (const [index, provider] of providers.entries()) {
@@ -405,16 +500,23 @@ export function createApp(options: SttOptions & {
         throw new HttpError(403, 'origin', 'Открой игру в её приложении и попробуй ещё раз.');
       }
     }
-    const ip = req.socket.remoteAddress ?? 'unknown';
-    if(engine&&ownerKey&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip)){
-      if(method==='GET'&&['/owner','/owner.css','/owner.js'].includes(pathname)){
+    const socketIp = req.socket.remoteAddress;
+    const directIp = socketIp ?? 'unknown';
+    const ownerPage = ['/owner','/owner.css','/owner.js'].includes(pathname);
+    const ownerApi = pathname.startsWith('/api/owner/');
+    const ownerRoute = ownerPage || ownerApi || pathname === '/api/owner';
+    // A proxy connection itself is loopback. Keep the owner routes off that
+    // channel even when the header is malformed; its value is never consulted.
+    if (ownerRoute && options.trustProxy && hasRealIpHeader(req.rawHeaders)) return missing();
+    if(engine&&ownerKey&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(directIp)){
+      if(method==='GET'&&ownerPage){
         const filename=pathname==='/owner'?'owner.html':pathname.slice(1);
         const bytes=await readFile(new URL('./panel/'+filename,import.meta.url));
         res.writeHead(200,{'Content-Type':contentTypes[extname(filename)]});
         return res.end(bytes);
       }
-      if(pathname.startsWith('/api/owner/')){
-        rate('owner:'+ip,90,60_000);
+      if(ownerApi){
+        rate('owner:'+directIp,90,60_000);
         if(req.headers.authorization!=='Bearer '+ownerKey)throw new HttpError(403,'owner','Нужен код владельца');
         if (v6On() && pathname === '/api/owner/heroes') {
           if (method === 'GET') return json(res, 200, { palette: PALETTE, drawings: store.heroes.queue() });
@@ -445,7 +547,12 @@ export function createApp(options: SttOptions & {
         pathname === '/app.webmanifest' ? 'app.webmanifest' :
           pathname === '/world-cache.js' ? 'world-cache.js' :
           routes.asset.test(pathname) ? pathname.slice(1) : undefined;
-      if (!file) return missing();
+      if (!file) {
+        res.setHeader('Vary', 'Accept, Sec-Fetch-Mode, Sec-Fetch-Dest');
+        if (!wantsMissingPage(pathname, req.headers)) return missing();
+        res.writeHead(404, { 'Content-Type': contentTypes['.html'], 'Content-Length': missingPage.length });
+        return res.end(method === 'HEAD' ? undefined : missingPage);
+      }
       const data = await readFile(join(dist, file)).catch(() => undefined);
       if (!data) return missing();
       res.writeHead(200, {
@@ -455,23 +562,30 @@ export function createApp(options: SttOptions & {
       });
       return res.end(method === 'HEAD' ? undefined : data);
     }
-    rate('read:' + ip, 240, 60_000);
+    const ip = ownerRoute ? directIp : clientRateIp(socketIp, req.rawHeaders, options.trustProxy);
+    // Keep unrelated API reads bounded. An entire classroom also shares one
+    // address while moving; those authenticated, separately owner-limited
+    // actions need their own bounded bucket, not the catalogue/read allowance.
+    const questMove = !!quests && method === 'POST' &&
+      /^\/api\/ai-worlds\/[a-f0-9-]{36}\/(?:move|undo|reset)$/iu.test(pathname);
+    if(!questMove)rate('read:' + ip, 240, 60_000);
     const secret = req.headers.cookie?.split(';').map(part => part.trim())
       .find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
     const user = secret && /^[\w-]{43}$/.test(secret) ? store.session(secret) : undefined;
+    if(questMove)rate((user?'quest-moves-ip:':'read:') + ip,user?3600:240,60_000);
     if (pathname === '/api/session') {
       const stt = Boolean(options.groqKey || options.sttUrl);
-      if (method === 'GET') return json(res, 200, { nickname: user?.nickname ?? null, ...(user ? { saveProfile: user.id } : {}), stt, ...(worldsOn()?{journeys:true}:{}), generator: generator.mode, versions: options.mix === false ? [1] : [...(process.env.VYDUM_GENCORE==='on'?[1,2,4,5]:[1, 2, 4]), ...(v6On() ? [6] : [])] });
+      if (method === 'GET') return json(res, 200, withAiQuota({ nickname: user?.nickname ?? null, ...(user ? { saveProfile: user.id } : {}), ...aiWorldCapability, ...questCapability, stt, ...(worldsOn()?{journeys:true}:{}), generator: generator.mode, versions: options.mix === false ? [1] : [...(process.env.VYDUM_GENCORE==='on'?[1,2,4,5]:[1, 2, 4]), ...(v6On() ? [6] : [])] }));
       if (method === 'POST') {
-        if (user) return json(res, 200, { nickname: user.nickname, saveProfile: user.id, stt, generator: generator.mode });
-        rate('login:' + ip, 20, 60_000);
+        if (user) return json(res, 200, withAiQuota({ nickname: user.nickname, saveProfile: user.id, ...aiWorldCapability, ...questCapability, stt, generator: generator.mode }));
+        rate('login:' + ip, 60, 60_000);
         const { nickname: asked } = await read(req, loginSchema);
         const nickname = canonicalNickname(asked);
         if (!nickname) throw new HttpError(422, 'nickname_not_generated', 'Выбери псевдоним из предложенных.');
         requireSafeText(nickname);
         const created = store.createSession(nickname, sessionTtl);
         res.setHeader('Set-Cookie', cookie(created.secret, sessionTtl / 1000));
-        return json(res, 201, { nickname, saveProfile: created.session.id, stt, generator: generator.mode });
+        return json(res, 201, withAiQuota({ nickname, saveProfile: created.session.id, ...aiWorldCapability, ...questCapability, stt, generator: generator.mode }));
       }
     }
     // Подбор псевдонима и имени героя: три варианта, «ещё» — повторный запрос.
@@ -506,7 +620,12 @@ export function createApp(options: SttOptions & {
       });
       return void res.end(data);
     }
-    if (pathname === '/api/feed' && method === 'GET') return json(res, 200, { games: store.feed(listedVersions(url), v6On() && url.searchParams.get('v') === '6') });
+    if (pathname === '/api/feed' && method === 'GET') {
+      const modern = url.searchParams.get('v') === '6';
+      return json(res, 200, { games: store.feed(listedVersions(url), v6On() && modern),
+        ...(aiWorld && modern ? { aiGames: store.aiWorlds.listPublic() } : {}),
+        ...(quests && modern ? { questGames: store.quests.feed() } : {}) });
+    }
     const journeyPublicRoute = /^\/api\/journey-publications\/([\da-f-]+)(\/copy)?$/.exec(pathname);
     if ((worldsOn()||v6On()) && method === 'GET') {
       if (pathname === '/api/journey-publications') return json(res, 200, { publications: store.journeyFeed() });
@@ -539,6 +658,10 @@ export function createApp(options: SttOptions & {
     if (sharedSaveRoute && !sharedSaveRoute[2] && method === 'GET') {
       return json(res, 200, store.sharedSave(requireId(sharedSaveRoute[1]), user?.id) ?? missing());
     }
+    if (questArt && await questArt({req,res,path:pathname,method,user,respond:json,requireId})) return;
+    if (aiWorldArt && aiWorldArt({req,res,path:pathname,method,user,respond:json,requireId})) return;
+    if (quests && await quests({req,res,path:pathname,method,user,read,respond:json,requireId,rate,clientIp:ip,scope:text=>requireInScope(text,'compose')})) return;
+    if (aiWorld && await aiWorld({ req, res, path: pathname, method, user, read, respond: json, requireId, rate, clientIp: ip, auditBlock: auditLimit, scope: text => requireInScope(text,'compose'), isQuestScene:quests?(owner,id)=>store.quests.isSceneDraft(owner,id):undefined })) return;
     if (!user) throw new HttpError(401, 'session_required', 'Сначала придумай себе псевдоним.');
     if (pathname === '/api/listen' && method === 'POST') {
       rate('listen:' + user.id, 8, 60_000);
@@ -586,7 +709,6 @@ export function createApp(options: SttOptions & {
       return json(res, 200, store.spaceDraft(user.id, requireId(spaceDraftRoute[1])) ?? missing());
     }
     if (spaceDraftRoute?.[2] && method === 'POST') {
-      rate('space-publish:' + user.id, 15, 60_000);
       const key = requireId(req.headers['idempotency-key']);
       const publication = store.publishSpace(user, requireId(spaceDraftRoute[1]), key) ?? missing();
       if (publication.withdrawn) throw new HttpError(410, 'withdrawn', 'Эта публикация уже снята.');
@@ -621,8 +743,10 @@ export function createApp(options: SttOptions & {
         track('spaces-edit',res);
         { requireSafeText(request.edit); requireInScope(request.edit, 'spaces-edit'); }
         const base=store.spaceDraft(user.id,request.baseId)??missing();
-        if(base.world.version!==2)throw new HttpError(422,'invalid_space','Открой мастерскую этого мира.');
-        const world=editActivity(base.world,request.edit);
+        if(base.world.version!==2 && !base.world.cloudTrail) throw new HttpError(422,'invalid_space','Открой мастерскую этого мира.');
+        const delay = base.world.version===1 ? cloudDelay(request.edit) : undefined;
+        const world=base.world.version===2 ? editActivity(base.world,request.edit) :
+          delay===undefined ? undefined : createCloudTrail(base.world.seed,delay);
         if(!world)throw new HttpError(422,'unknown_edit','Такую правку пока не знаю. Выбери пример под полем.');
         if(JSON.stringify(world)===JSON.stringify(base.world))throw new HttpError(422,'unchanged','Так уже есть. Карты остались прежними.');
         const result=store.saveSpace(user.id,{world,progress:emptyProgress(),baseId:base.id},key,fingerprint);
@@ -652,7 +776,7 @@ export function createApp(options: SttOptions & {
         if(request.baseId) throw new HttpError(422,'invalid_space','Уточни, какую игру изменить.');
         const adapter = options.spaceModel ?? options.spaceModels?.find(model=>
           route?.provider==='configured'||route?.provider===model.name);
-        const useModel = !cloudJump && adapter && (!route || (route.path === 'creative' && route.maxCalls > 0
+        const useModel = !cloudJump && !asksCloudTrail(request.text) && adapter && (!route || (route.path === 'creative' && route.maxCalls > 0
           && (route.provider === 'configured' || route.provider === adapter.name)));
         let world;
         if (active) {
@@ -694,7 +818,6 @@ export function createApp(options: SttOptions & {
       const slot = saveSlot.safeParse(name);
       if (!slot.success || trailing !== undefined) return missing();
       if (method === 'POST' && action === 'publish') {
-        rate('publish-save:' + user.id, 20, 60_000);
         const { revision } = await read(req, savePublishRequest);
         const saved = store.readSave(user.id, slot.data);
         if (!saved.revision || saved.revision !== revision) {
@@ -736,7 +859,9 @@ export function createApp(options: SttOptions & {
         const prior=store.priorV6(user.id,key);
         if(prior)return json(res,200,prior);
         const copy={...v6Source.game,revision:{...v6Source.game.revision,parent:null,edit:'copy'}};
-        return json(res,201,store.saveV6(user.id,copy,null,key));
+        const originalAuthor=store.originalV6Author(v6Source);
+        const credit=originalAuthor ? {originalAuthor,copyAuthor:user.nickname} : undefined;
+        return json(res,201,store.saveV6(user.id,copy,null,key,undefined,credit));
       }
       const source=store.published(publication);
       if(!source||source.game.version!==5||!store.canRemix(publication))return missing();
@@ -754,22 +879,27 @@ export function createApp(options: SttOptions & {
     if (pathname === '/api/drafts' && method === 'GET') return json(res, 200, { drafts: store.drafts(user.id, listedVersions(url)),...(worldsOn()&&url.searchParams.get('v')==='5'?{journeys:store.journeyCards(user.id)}:{}) });
     // 3D-мир по фразе (STUDIO §6B): тема → карта, механики, задание; правка своего черновика (baseId) — «оставь …,
     // теперь строить». Сохраняется только проверенный мир; прежняя версия остаётся, новая ссылается на неё.
-    // фраза → план из компонентов → сборка v6.1 → доказательство решателем → черновик. Правка своего черновика
+    // TIM-150: фраза → план из компонентов → сборка v6.1 → доказательство решателем → черновик. Правка своего черновика
     // добавляет компонент: карта и объекты те же, новая версия ссылается на прежнюю (отмена — открыть родителя).
     /**
      * Создание игры сборщиком механик по словам (общее для /api/v6/compose и главной формы /api/generate): шаблоны
      * T001–T200 в economy и auto, затем единый выбор стратегии. note — учёт входа, который вызвал сборку.
      */
     const composeText = async (wish: RequestIdea, seed: number | undefined, key: string,
-      note: (route?: { mode: string; path: string; reason: string }, extra?: Extra) => { stats: Stats; extra: Extra }): Promise<{ status: number; body: object; model?: string }> => {
+      note: (route?: { mode: string; path: string; reason: string }, extra?: Extra) => { stats: Stats; extra: Extra }, response: ServerResponse, generationMode?:'ai'|'draft'|'rules'): Promise<{ status: number; body: object; model?: string }> => {
         let model: string | undefined;
-        const reply = (status: number, body: object) => ({ status, body, model });
+        const reply = (status: number, body: object) => ({ status, body:withLocalAiCoverage(wish.text,body), model });
         // Шаблоны T001–T200 (§6) — первыми в economy и auto: принятый шаблон, выполняющий замысел целиком, или ответ на
         // вопрос шаблона собирается без модели и с доказательством. Creative шаблоны не подставляет (замысел — модели).
         const settings = engine?.get();
         const mode = settings?.mode ?? 'economy';
         const { text } = wish;
         const coverage = summarizeCoverage(wish.coverage);
+        // Production pilot defaults to no paid generation. Preserve old contract
+        // for servers that have not opted into the drafts pilot.
+        if (generationMode === undefined && options.generatedEnabled && options.generatedDrafts) generationMode = 'draft';
+        const strictRules = generationMode === 'rules';
+        const previews = !!options.generatedDrafts || generationMode !== undefined;
         // Не повторяем исходный текст (он может содержать личные данные).
         // Варианты берём из тех же проверенных предложений, что и раньше.
         const ask = () => {
@@ -779,7 +909,96 @@ export function createApp(options: SttOptions & {
           else if (wish.idea.moves.length) answer.clarify.question = 'Так двигаться здесь пока не получится. Что попробуем вместо этого?';
           return reply(200, { clarify: actionChoices(wish, answer.clarify) });
         };
+        const tryGenerated = async () => {
+          if (!generated && !previews) return ask();
+          const abandoned = new AbortController();
+          const close = () => abandoned.abort();
+          response.once('close', close);
+          if (response.destroyed) close();
+          const allowModel = generationMode !== 'draft' && modelPermitted(settings);
+          const detached = generationMode === 'ai' || strictRules;
+          const made = note(settings && { mode, path: allowModel && !detached ? 'creative' : 'economy',
+            reason:'Проверяемая генерация правил' }, { coverage });
+          try {
+            const attempts = previews && (!settings || settings.maxCalls >= 2) ? 2 : 1;
+            const answer = generated && generationMode !== 'draft'
+              ? await measured(attempts, made.stats, () => generated.propose(text, abandoned.signal, allowModel && !detached, attempts, undefined, strictRules))
+              : {reason:'unavailable' as const,calls:0 as const};
+            made.stats.calls = answer.calls;
+            made.stats.requests = Math.max(made.stats.requests, answer.calls);
+            if ('compiled' in answer) {
+              made.stats.checked = 1;
+              made.stats.reuse = answer.source === 'cache';
+              const game = answer.compiled.game;
+              const proof = store.proveV6(game);
+              if (!proof?.certificate || abandoned.signal.aborted || response.destroyed) return ask();
+              made.extra.plan = planNote(game);
+              if (answer.source === 'model' && !options.generatedProvider?.mock) model = 'fable';
+              return reply(201, { ...store.saveV6(user.id, game, null, key,
+                exactOutput(game,answer.source,answer.calls,answer.compiled.details?.kept,answer.compiled.details?.changed)),
+                proofTicks: proof.certificate.ticks });
+            }
+            if (previews && !abandoned.signal.aborted && !response.destroyed) {
+              const draft = playableReplacement(wish, store);
+              if (draft) {
+                made.stats.checked = 1;
+                const base = store.saveV6(user.id,draft.game,null,key,
+                  previewOutput(draft.game,answer.calls,draft.kept,draft.changed));
+                const saved = strictRules || detached && allowModel ? background.enqueue(user.id,base,text,strictRules) : base;
+                return reply(201, { ...saved,proofTicks:draft.proof.ticks });
+              }
+            }
+            const question = {
+              limit:'Лимит новых игр на сегодня исчерпан. Хочешь выбрать другую игру?',
+              busy:'Новые игры сейчас собираются. Попробуешь ещё раз или сыграешь в другой вариант?',
+              unavailable:'Сейчас не получилось собрать новую игру. Попробуешь ещё раз или выберешь другую?',
+              unverified:'Не удалось собрать игру с таким правилом, чтобы её можно было пройти. Уточни, какое действие должно менять результат, или выбери другую игру.',
+            }[answer.reason];
+            return reply(200,{clarify:actionChoices(wish, {...alternatives(wish).clarify, question})});
+          } finally {
+            response.off('close', close);
+          }
+        };
+        if (strictRules) return tryGenerated();
+        const starter = starterCardGame(text,seed ?? 1);
+        const legacyCard = starter ? undefined : generatedCardFor(text);
+        const card = starter ? {...starter,compiled:{game:starter.game}} : legacyCard;
+        const autoDoor = !card && generatedAutoDoorRequested(text);
+        const built = card?.compiled ?? (autoDoor ? localGeneratedAutoDoor(text) : undefined);
+        if (built) {
+          const proof = rendererFor(built.game) && store.proveV6(built.game);
+          if (proof && proof.certificate) {
+            const made = note(settings && {mode,path:'economy',reason:'Проверяемое условие без модели'},{coverage});
+            made.stats.checked=1;
+            return reply(201,{...store.saveV6(user.id,built.game,null,key,exactOutput(built.game,'card',0,card?.kept)),
+              proofTicks:proof.certificate.ticks});
+          }
+        }
+        // Never reinterpret an explicit request for automatic opening as
+        // a classic locked door requiring an extra action.
+        if (autoDoor) return tryGenerated();
+        const condition = conditionIntent(text);
+        if (condition?.mode === 'choose' && (generated || previews) && (!condition.missing || previews)) return tryGenerated();
+        if (condition) {
+          const made = note(settings && { mode, path: 'economy', reason: 'Проверяемое условие из библиотеки' }, { coverage });
+          if (condition.mode === 'choose') return reply(200,{clarify:conditionChoices(condition)});
+          const game = conditionGame(condition.id,seed ?? 1);
+          const proof = game && rendererFor(game) === 'turn' && store.proveV6(game);
+          made.stats.checked = 1;
+          if (!game || !proof || !proof.certificate) return ask();
+          made.extra.plan = planNote(game);
+          return reply(201,{...store.saveV6(user.id,game,null,key),action:condition.id,proofTicks:proof.certificate.ticks});
+        }
+        // A selected AI mode must not silently land on an older generic
+        // puzzle. Exact starter/auto-door/condition rules were handled above.
+        if (generationMode === 'draft' || generationMode === 'ai' && generated && !wish.selected && !answeredTemplate(text)) return tryGenerated();
         const stages = puzzlePlan(wish);
+        const needsNewRule = generated && !wish.selected && !answeredTemplate(text) &&
+          generatedConditionText(text) && (!stages.length || generatedIdeaHasPieces(text)) &&
+          !(wish.spec?.rules.length && wish.coverage.full);
+        // A catalog hit on a familiar character or prop doesn't implement
+        // a dependency. Keep classic scenes outside the pilot's vocabulary.
+        if (needsNewRule) return tryGenerated();
         if (process.env.VYDUM_RULES !== 'on' && stages.some(p => experimentalScene(p.id))) {
           // Не предлагаем в уточнении ту же недоступную сцену, в том числе в середине цепочки.
           const enabled = { ...wish, puzzles: wish.puzzles.filter(p => !experimentalScene(p.id)) };
@@ -789,6 +1008,7 @@ export function createApp(options: SttOptions & {
         const stageGame = puzzle && puzzleGame(stages, seed ?? 1);
         if (stageGame) {
           const game = stageGame;
+          if (!faithfulGame(wish, game) && (generated || previews)) return tryGenerated();
           const made = note(settings && { mode, path: 'economy', reason: 'Пошаговая задача из библиотеки' }, { coverage });
           if (!faithfulGame(wish, game)) return ask();
           const proof = store.proveV6(game);
@@ -809,16 +1029,17 @@ export function createApp(options: SttOptions & {
         const chosen = answered ?? (pick?.autoAccept && pick.template ? pick.template : null);
         if (chosen && templateById(chosen)?.engine === 'mech') {
           const law = answered ? 0 : lawOf(chosen, text);
-          const made = note(settings && {
-            mode, path: 'economy', reason: answered ? 'Ответ на вопрос шаблона' : 'Шаблон выполняет просьбу целиком',
-          });
           let out: BuiltTemplate;
           try { out = buildTemplate(chosen, seed ?? 1, law); }
           catch (e) { if (e instanceof TemplateError) throw new HttpError(422, 'v6_unproven', 'Игра не прошла проверку. Попробуй ещё раз.'); throw e; }
           if (out.built.engine !== 'mech') throw new HttpError(500, 'template_engine', 'Шаблон собран не тем движком.');
           const game = out.built.game;
-          made.extra.coverage = coverage;
-          if (!walkFits(wish, game, templateById(chosen)?.meanings[0], !!answered)) return ask();
+          const fits = walkFits(wish, game, templateById(chosen)?.meanings[0], !!answered);
+          if (!fits && (generated || previews) && !answered) return tryGenerated();
+          const made = note(settings && {
+            mode, path: 'economy', reason: answered ? 'Ответ на вопрос шаблона' : 'Шаблон выполняет просьбу целиком',
+          }, {coverage});
+          if (!fits) return ask();
           const proof = store.proveV6(game);
           made.stats.checked = 1;
           made.extra.template = templateOf(game);
@@ -829,8 +1050,8 @@ export function createApp(options: SttOptions & {
         }
         // Единый выбор владельца: economy — словарь библиотеки, creative — модель (закрытые списки, проверка схемы),
         // auto — модель только для пробелов покрытия. Без модели — резерв по библиотеке с пометкой.
-        const selectedModel = settings ? specProviderFor(settings.provider, options.specModels ?? []) : undefined;
-        const decision = await choose(settings?.mode ?? 'economy', text,
+        const selectedModel = settings && !generated ? specProviderFor(settings.provider, options.specModels ?? []) : undefined;
+        const decision = await choose(generated ? 'economy' : settings?.mode ?? 'economy', text,
           selectedModel,
           settings ? { maxCalls: Math.min(settings.maxCalls, settings.attempts), timeout: settings.timeout, reserve: true } : STRATEGY_DEFAULTS,
           seed ?? 1, wish.coverage);
@@ -844,6 +1065,8 @@ export function createApp(options: SttOptions & {
             decision.reason = 'План модели теряет действие, собрано по библиотеке';
           }
         }
+        if ((generated || previews) && (!picked.ok || picked.dropped.length || !walkFits(wish, compose(picked.plan))))
+          return tryGenerated();
         const composed = note(settings && {
           mode: settings.mode, path: { library: 'economy', model: 'creative', reserve: 'fallback' }[decision.path], reason: decision.reason,
         }, { rejected: decision.rejected, mock: decision.mock });
@@ -876,12 +1099,86 @@ export function createApp(options: SttOptions & {
         composed.extra.plan = planNote(game);
         return reply(201, { ...store.saveV6(user.id, game, null, key), action: picked.spec.action, proofTicks: proof.certificate.ticks });
     };
+    const generatedUpgrade = /^\/api\/v6\/upgrade\/([\da-f-]+)$/.exec(pathname);
+    if (generatedUpgrade && method === 'GET' && v6On()) {
+      const base = store.v6Draft(user.id,requireId(generatedUpgrade[1])) ?? missing();
+      const result = background.result(user.id,base) ?? missing();
+      return json(res,200,withAiQuota(result));
+    }
+    if (generatedUpgrade && method === 'POST' && v6On()) {
+      const baseId = requireId(generatedUpgrade[1]);
+      const base = store.v6Draft(user.id,baseId) ?? missing();
+      if (base.generated?.source!=='draft' || !base.generated.canUpgrade) {
+        throw new HttpError(409,'not_generated_draft','Улучшать можно пробную версию игры.');
+      }
+      const key = requireId(req.headers['idempotency-key']);
+      const prior = store.priorV6(user.id,key);
+      if (prior) {
+        if (prior.parentId!==baseId || prior.game.revision.edit!=='generated-upgrade') throw new HttpError(422,'request_key_used','Для этого действия нужен новый ключ запроса.');
+        return json(res,200,withAiQuota({...prior,upgrade:{status:'improved'}}));
+      }
+      const { text } = await read(req, generatedUpgradeRequest,2048);
+      requireSafeText(text);
+      requireInScope(text,'compose');
+      const ongoing = background.result(user.id,base);
+      if (ongoing?.status === 'pending') {
+        return json(res,200,withAiQuota({...base,upgrade:{id:baseId,status:ongoing.status}}));
+      }
+      rate('v6-upgrade:' + user.id, 8, 60_000);
+      rate('v6-upgrade-ip:' + ip, 24, 60_000);
+      if (!store.claimGeneratedUpgrade(user.id,baseId,key)) {
+        const previous = store.generatedUpgradeResult(user.id,baseId,key);
+        return json(res,200,withAiQuota({...base, aiAttempts:previous ?? 0,
+          upgrade:{status:'unchanged',reason:previous === undefined
+            ? 'Попытка с этим ключом уже выполняется или была остановлена.'
+            : 'Точно собрать новые правила пока не получилось. Пробная версия сохранена.'}}));
+      }
+      const ended = new AbortController();
+      const close = () => ended.abort();
+      res.once('close',close);
+      if (res.destroyed) close();
+      const settings = engine?.get();
+      const calls = settings && settings.maxCalls<2 ? 1 : 2;
+      const allowModel = modelPermitted(settings);
+      const { stats } = track('compose',res,settings && {mode:settings.mode,
+        path:allowModel?'creative':'economy',reason:'Улучшение пробной игры'});
+      try {
+        const card = generatedCardFor(text);
+        const local = card?.compiled ?? localGeneratedAutoDoor(text);
+        const answer = local ? {compiled:local,source:'card' as const,calls:0 as const} :
+          generated ? await measured(calls,stats,()=>generated.propose(text,ended.signal,allowModel,calls)) :
+          {reason:'unavailable' as const,calls:0 as const};
+        if (ended.signal.aborted || res.destroyed) return;
+        stats.calls = answer.calls;
+        stats.requests = Math.max(stats.requests,answer.calls);
+        const fresh = store.v6Draft(user.id,baseId) ?? missing();
+        if (fresh.generated?.source!=='draft') throw new HttpError(409,'not_generated_draft','Пробная версия изменилась.');
+        if ('compiled' in answer) {
+          const game = answer.compiled.game;
+          if (store.proveV6(game)?.certificate) {
+            const linked = validateV6({...game,revision:{...game.revision,parent:baseId,edit:'generated-upgrade'}});
+            const proof = store.proveV6(linked)?.certificate;
+            if (proof) {
+              stats.checked=1;
+              stats.reuse=answer.source==='cache';
+              return json(res,201,withAiQuota({...store.saveV6(user.id,linked,baseId,key,exactOutput(linked,answer.source,answer.calls,
+                card?.kept ?? answer.compiled.details?.kept,answer.compiled.details?.changed)),
+                proofTicks:proof.ticks,upgrade:{status:'improved'}}));
+            }
+          }
+        }
+        store.finishGeneratedUpgrade(user.id,baseId,key,answer.calls);
+        return json(res,200,withAiQuota({...fresh,aiAttempts:answer.calls,
+          upgrade:{status:'unchanged',reason:'Точно собрать новые правила пока не получилось. Пробная версия сохранена.'}}));
+      } finally { res.off('close',close); }
+    }
     if (pathname === '/api/v6/compose' && method === 'POST' && v6On()) {
       const request = await read(req, composeRequestSchema);
       if('text' in request){ requireSafeText(request.text); requireInScope(request.text, 'compose'); }
       const key = requireId(req.headers['idempotency-key']);
-      const prior = store.priorV6(user.id, key) ?? store.priorDraft(user.id, key);
-      if (prior) { track('replay', res); return json(res, 200, prior); }
+      const priorV6 = store.priorV6(user.id,key);
+      const prior = priorV6 ? background.attach(user.id,priorV6) : store.priorDraft(user.id,key);
+      if (prior) { track('replay', res); return json(res, 200, withAiQuota('text' in request ? withLocalAiCoverage(request.text,prior) : prior)); }
       rate('v6-compose:' + user.id, 20, 60_000);
       if ('choiceId' in request) {
         const { stats, extra } = track('compose', res);
@@ -952,9 +1249,9 @@ export function createApp(options: SttOptions & {
         extra.plan = planNote(game, base.game);
         return json(res, 201, { ...store.saveV6(user.id, game, base.id, key), edit: game.revision.edit, proofTicks: proof.certificate.ticks });
       }
-      const out = await composeText(requestIdea(request.text), request.seed, key, (route, extra) => track('compose', res, route, undefined, extra));
+      const out = await composeText(requestIdea(request.text), request.seed, key, (route, extra) => track('compose', res, route, undefined, extra), res, request.generationMode);
       if (out.model) res.setHeader('X-Vydum-Model', out.model);
-      return json(res, out.status, out.body);
+      return json(res, out.status, withAiQuota(out.body));
     }
     const world3Route = /^\/api\/v6\/world3d\/([\da-f-]+)(\/publish)?$/.exec(pathname);
     if (worldsOn()||v6On()) {
@@ -963,7 +1260,6 @@ export function createApp(options: SttOptions & {
         return json(res, 200, { ...draft, ...store.journeyMetadata(user.id, draft.id), report: verifyWorld3(draft.world) });
       }
       if (world3Route?.[2] && method === 'POST') {
-        rate('journey-publish:' + user.id, 15, 60_000);
         const receipt = store.publishJourney(user, requireId(world3Route[1]), requireId(req.headers['idempotency-key'])) ?? missing();
         if (receipt.withdrawn) throw new HttpError(410, 'withdrawn', 'Эта публикация уже снята.');
         return json(res, 200, { id: receipt.id });
@@ -1053,12 +1349,21 @@ export function createApp(options: SttOptions & {
       if (request.kind === 'idea' || request.kind === 'mix' || request.kind === 'invent') { requireSafeText(request.text); requireInScope(request.text, 'generate'); }
       const key = requireId(req.headers['idempotency-key']);
       const prior = store.priorDraft(user.id, key);
-      if (prior) { track('replay', res); return json(res, 200, prior); }
+      if (prior) {
+        track('replay', res);
+        if (!('text' in request)) return json(res,200,prior);
+        const covered = aiWorldAvailable && request.kind === 'invent' && v6On() &&
+          coveredBoard(requestIdea(request.text), request.variant ?? 0);
+        return json(res,200,withLegacyLocalAiCoverage(request.text,prior,!!covered && JSON.stringify(covered) === JSON.stringify(prior.game)));
+      }
       if (pending.has(user.id) || pending.size >= 3) {
         throw new HttpError(429, 'generation_busy', 'Генератор уже занят. Попробуй через несколько секунд.');
       }
       rate('generate:' + user.id, 6, 60_000);
-      rate('generate-ip:' + ip, 24, 60_000);
+      // A shared classroom can start local games without expanding the limit on model-backed requests.
+      const localOnly = request.kind === 'preset' || request.kind === 'mix-plan' || request.kind === 'act-plan' ||
+        (request.kind === 'invent' && request.generationMode === 'draft' && v6On());
+      rate('generate-ip:' + ip, localOnly ? 60 : 24, 60_000);
       const text='text' in request?request.text:'';
       const candidate=request.kind==='invent'&&process.env.VYDUM_GENCORE==='on'?localPlan(text):undefined;
       const special=candidate&&engine&&/два облака|добавь сахар|больше сахар/i.test(text)?refineRecipe(candidate,text):undefined;
@@ -1088,30 +1393,30 @@ export function createApp(options: SttOptions & {
       }
       if (request.kind === 'invent' && v6On()) {
         const priorV6 = store.priorV6(user.id, key);
-        if (priorV6) return json(res, 200, priorV6);
+        if (priorV6) return json(res, 200, withAiQuota(withLocalAiCoverage(request.text,background.attach(user.id,priorV6))));
         const intent = studioIntent(request.text);
         const made = intent.outcome === 'exact' ? createV6(intent.mechanic, request.variant ?? 0) : undefined;
         const wish = requestIdea(request.text);
         const mail = made?.intent.actions.includes('deliver');
         const named = wish.idea.actions.some(a => a.id.startsWith('mech:') && a.required);
         // Почтовые существительные не отменяют чтение письма или второе занятие.
-        const composeHere = wish.puzzles.some(p => preferPuzzle(p.id, wish.text)) || !made && (named || wish.puzzles.length || wish.selected || answeredTemplate(request.text)) ||
+        const composeHere = starterCardFromText(wish.text)?.dimension==='2d' || isGeneratedCard(wish.text) || generatedAutoDoorRequested(wish.text) || request.generationMode !== undefined || options.generatedDrafts && !made || !!conditionIntent(wish.text) || !!generated && generatedConditionText(wish.text) || wish.puzzles.some(p => preferPuzzle(p.id, wish.text)) || !made && (named || wish.puzzles.length || wish.selected || answeredTemplate(request.text)) ||
           made && mail && (!faithfulGame(wish, made) || wish.spec?.rules.length || wish.puzzles.length) ||
           made && named && wish.spec && !faithfulGame(wish, made) && made.world.dim !== '3d';
         const board = !made && !composeHere && coveredBoard(wish, request.variant ?? 0);
         if (board) {
           stats.checked = 1;
           made6.coverage = summarizeCoverage(wish.coverage);
-          return json(res, 201, store.save(user.id, board, null, key));
+          return json(res, 201, withLegacyLocalAiCoverage(request.text,store.save(user.id, board, null, key),true));
         }
         if (composeHere) {
           const out = await composeText(wish, request.variant === undefined ? undefined : request.variant + 1, key, (route, extra) => {
             if (route) made6.via = { entry: 'compose', path: route.path, reason: route.reason };
             Object.assign(made6, extra);
             return { stats, extra: made6 };
-          });
+          }, res, request.generationMode);
           if (out.model) res.setHeader('X-Vydum-Model', out.model);
-          return json(res, out.status, out.body);
+          return json(res, out.status, withAiQuota(out.body));
         }
         if (made) {
           const game = validateV6({ ...made, intent: { ...made.intent, forbidden: intent.forbidden } });
@@ -1120,16 +1425,16 @@ export function createApp(options: SttOptions & {
             const report = checkIsland(game);
             if (!report.ok) throw new HttpError(500, 'v6_unproven', 'Игра не прошла проверку.');
             made6.plan = planNote(game);
-            return json(res, 201, { ...store.saveV6(user.id, game, null, key), report });
+            return json(res, 201, withLocalAiCoverage(request.text,{ ...store.saveV6(user.id, game, null, key), report }));
           }
           const proof = store.proveV6(game);
           stats.reuse=!!proof?.reused;
           if (!proof?.certificate) throw new HttpError(500, 'v6_unproven', 'Игра не прошла проверку.');
           made6.plan = planNote(game);
-          return json(res, 201, { ...store.saveV6(user.id, game, null, key), proofTicks: proof.certificate.ticks });
+          return json(res, 201, withLocalAiCoverage(request.text,{ ...store.saveV6(user.id, game, null, key), proofTicks: proof.certificate.ticks }));
         }
         if (intent.outcome === 'clarify') {
-          return json(res, 200, { clarify: studioChoices(wish, intent.question, intent.options), forbidden: intent.forbidden });
+          return json(res, 200, withLocalAiCoverage(request.text,{ clarify: studioChoices(wish, intent.question, intent.options), forbidden: intent.forbidden }));
         }
       }
       if (request.kind === 'invent') {
@@ -1151,7 +1456,7 @@ export function createApp(options: SttOptions & {
                 if(enhanced){x.plan=enhanced.plan;x.proof=enhanced.proof}
               }
               const saved=store.register(x.plan,x.proof);
-              return json(res,201,store.save(user.id,{...x.plan,program:saved.program,version:5,law:0,template:saved.id,origin:route?(special&&!verified?'local':x.source):saved.uses>1?'reuse':x.source},null,key));
+              return json(res,201,withLegacyLocalAiCoverage(request.text,store.save(user.id,{...x.plan,program:saved.program,version:5,law:0,template:saved.id,origin:route?(special&&!verified?'local':x.source):saved.uses>1?'reuse':x.source},null,key)));
             }
           }finally{res.off('close',disconnect);pending.delete(user.id)}
         }
@@ -1177,9 +1482,9 @@ export function createApp(options: SttOptions & {
         if (r.kind === 'act') {
           if (r.fallback) return choose(r.fallback);
           const saveAct = (game: ActGame, source: MixMeta['source'], because = r.because) =>
-            json(res, 201, store.save(user.id, actRecord(game, defaultActMeta(game, {
+            json(res, 201, withLegacyLocalAiCoverage(request.text,store.save(user.id, actRecord(game, defaultActMeta(game, {
               source, because, detail: r.intent.detail ?? undefined, heroPhrase: r.intent.heroPhrase, drawn,
-            })), null, key));
+            })), null, key)));
           // Модель (если настроена) выбирает только из короткого списка; ответ — строгий разбор и план из списка.
           const offered = actPlanOptions(r);
           const providers = activeProviders.filter(p=>p.planAct);
@@ -1221,10 +1526,10 @@ export function createApp(options: SttOptions & {
         }
         const { invention } = r;
         if (invention.fallback) return choose(invention.fallback);
-        return json(res, 201, store.save(user.id, mixRecord(invention.game, defaultMeta(invention.game, {
+        return json(res, 201, withLegacyLocalAiCoverage(request.text,store.save(user.id, mixRecord(invention.game, defaultMeta(invention.game, {
           source: 'local', missing: invention.missing, because: r.because,
           detail: invention.intent.detail ?? undefined, heroPhrase: invention.intent.heroPhrase, drawn,
-        })), null, key));
+        })), null, key)));
       }
       const idea = request;
       const disconnected = new AbortController();
@@ -1246,14 +1551,16 @@ export function createApp(options: SttOptions & {
             if (needsInterpretation(answer)) return json(res, 200, { choices: ['wake', 'quiet', 'flower'] });
             const game = playableGame(answer);
             if (!game) throw new HttpError(502, 'invalid_game', 'Не получилось собрать игру. Попробуй ещё раз или поменяй идею.');
-            return json(res, 201, store.save(user.id, { ...game, source: provider.mode }, null, key));
+            const saved = store.save(user.id, { ...game, source: provider.mode }, null, key);
+            return json(res, 201, idea.kind === 'idea' ? withLegacyLocalAiCoverage(idea.text,saved) : saved);
           } catch (error) {
             if (disconnected.signal.aborted || !(error instanceof HttpError && [502, 504].includes(error.status))) throw error;
             if (index + 1 < providers.length && !signal.aborted) continue;
             if (!options.localFallback || provider.mode === 'local') throw error;
             const backup = playableGame(await localGenerator.generate(idea, disconnected.signal));
             if (!backup) throw error;
-            return json(res, 201, store.save(user.id, { ...backup, source: 'fallback' }, null, key));
+            const saved = store.save(user.id, { ...backup, source: 'fallback' }, null, key);
+            return json(res, 201, idea.kind === 'idea' ? withLegacyLocalAiCoverage(idea.text,saved) : saved);
           }
         }
       } finally {
@@ -1294,7 +1601,7 @@ export function createApp(options: SttOptions & {
     if (draftRoute[2] === 'v6') {
       if (!v6On()) return missing();
       const base = store.v6Draft(user.id, id) ?? missing();
-      if (method === 'GET') return json(res, 200, base);
+      if (method === 'GET') return json(res, 200, background.attach(user.id,base));
       if (method !== 'POST') return missing();
       // Правка словами: новая версия с родителем, прежняя остаётся. Фраза ребёнка не хранится — только ключ правки.
       rate('v6-edit:' + user.id, 30, 60_000);
@@ -1351,7 +1658,6 @@ export function createApp(options: SttOptions & {
     if (draftRoute[2] === 'publish' && method === 'POST' && v6On()) {
       const v6 = store.v6Draft(user.id, id);
       if (v6) {
-        rate('publish:' + user.id, 20, 60_000);
         const key = requireId(req.headers['idempotency-key']);
         const body = await read(req, z.strictObject({ allowCopy: z.boolean().optional() }));
         const receipt = store.publishV6(user, id, key, body.allowCopy);
@@ -1403,7 +1709,6 @@ export function createApp(options: SttOptions & {
       return store.save(user.id, actRecord(actCore(game), { ...meta, drawn: drawnMeta }), draft.id, key);
     };
     if (draftRoute[2] === 'publish' && method === 'POST') {
-      rate('publish:'+user.id, 20, 60_000);
       const key = requireId(req.headers['idempotency-key']);
       if(draft.game.version===5){
         const body=await read(req,z.strictObject({allowRemix:z.boolean().optional()}));
@@ -1520,11 +1825,12 @@ export function createApp(options: SttOptions & {
     return missing();
   }
 
-  return createServer({ requestTimeout: 8000, headersTimeout: 5000, maxHeaderSize: 8192 }, (req, res) => {
+  const server = createServer({ requestTimeout: 8000, headersTimeout: 5000, maxHeaderSize: 8192 }, (req, res) => {
     void handle(req, res).catch(error => {
       if (!req.complete) req.resume();
       if (res.destroyed || res.headersSent) return;
       if (error instanceof HttpError) {
+        if(error instanceof PublicationRateError)auditLimit(7);
         if (error.status === 429) res.setHeader('Retry-After', '60');
         return json(res, error.status, { error: error.code, message: error.message });
       }
@@ -1532,4 +1838,6 @@ export function createApp(options: SttOptions & {
       return json(res, 500, { error: 'server_error', message: 'Что-то пошло не так. Попробуй ещё раз.' });
     });
   });
+  server.once('close',background.stop);
+  return server;
 }

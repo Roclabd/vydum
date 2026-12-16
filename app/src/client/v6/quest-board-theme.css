@@ -1,0 +1,52 @@
+/* Quest-only. Reuse the existing 4×4 landscape atlas and board geometry. */
+.ai-world-board.awb-quest-space {
+  --quest-atlas-position: 0% 0%; /* 0: moon and stars */
+  --quest-board-paper: #514078;
+  --quest-tile-paper: #ede6ff8c;
+  --quest-tile-line: #37265491;
+}
+.ai-world-board.awb-quest-reef {
+  --quest-atlas-position: 33.333333% 66.666667%; /* 9: deep-blue sea */
+  --quest-board-paper: #1b7ea7;
+  --quest-tile-paper: #e7f8ff89;
+  --quest-tile-line: #14567385;
+}
+.ai-world-board.awb-quest-forest {
+  --quest-atlas-position: 66.666667% 33.333333%; /* 6: forest floor */
+  --quest-board-paper: #b7784a;
+  --quest-tile-paper: #fff0d38a;
+  --quest-tile-line: #70432388;
+}
+.ai-world-board.awb-quest-garden {
+  --quest-atlas-position: 66.666667% 0%; /* 2: flowers */
+  --quest-board-paper: #8fa946;
+  --quest-tile-paper: #f9fbd686;
+  --quest-tile-line: #566d2587;
+}
+.ai-world-board.awb-quest-neutral {
+  --quest-board-paper: #e5dfd1;
+  --quest-tile-paper: #fffdf6;
+  --quest-tile-line: #625a4a8f;
+}
+.ai-world-board.awb-quest-skin > .awb-frame {
+  background-color: var(--quest-board-paper);
+}
+/* Existing single-scene renderer writes inline coordinates; override them only for a trusted quest theme. */
+.ai-world-board.awb-quest-skin:not(.awb-quest-neutral) > .awb-frame {
+  background-position: var(--quest-atlas-position) !important;
+}
+.ai-world-board.awb-quest-skin.awb-quest-neutral > .awb-frame { background-image: none; }
+
+/* Keep rule-based zones, hazards, goals and directions in the original palette. */
+.ai-world-board.awb-quest-skin .awb-map .awb-tile[data-zone=""][data-dir=""]:not(.awb-risk):not(.awb-goal) {
+  background-color: var(--quest-tile-paper);
+  border-color: var(--quest-tile-line);
+}
+.ai-world-board.awb-quest-skin .awb-tile[data-body=item] .awb-thing {
+  color: #172f57;
+  background-color: #fffdf3;
+  text-shadow: 0 1px 2px #172f5760;
+}
+.ai-world-board.awb-quest-skin .awb-zone {
+  text-shadow: 0 0 2px #fff, 0 1px 2px #172f5780;
+}

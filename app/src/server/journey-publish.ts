@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { validateWorld3, verifyWorld3, type World3 } from '../shared/v6/world3d-gen/index.ts';
 import type { Session } from './db.ts';
 import { safeText } from './text-policy.ts';
+import type { AssertNewPublication } from './publication-budget.ts';
 
 type PublicRow = { id: string; game: string; author: string; published_at: number };
 
@@ -15,7 +16,7 @@ function worldOf(game: string): World3 | undefined {
   }
 }
 
-export function openJourneyPublications(db: DatabaseSync, transaction: <T>(action: () => T) => T) {
+export function openJourneyPublications(db: DatabaseSync, transaction: <T>(action: () => T) => T, assertNewPublication: AssertNewPublication) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS journey_publications (
       id TEXT PRIMARY KEY,
@@ -97,7 +98,11 @@ export function openJourneyPublications(db: DatabaseSync, transaction: <T>(actio
         }
         const active = queries.active.get(versionId);
         const id = active ? String(active.id) : randomUUID();
-        if (!active) queries.publish.run(id, versionId, owner.nickname, Date.now());
+        if (!active) {
+          const now = Date.now();
+          assertNewPublication(owner.id, now);
+          queries.publish.run(id, versionId, owner.nickname, now);
+        }
         queries.rememberPublish.run(owner.id, key, id);
         return { id, withdrawn: false };
       });

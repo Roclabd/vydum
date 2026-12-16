@@ -194,12 +194,14 @@ function record(onText: (text: string) => void, onError: (message: string) => vo
         context.createMediaStreamSource(stream).connect(analyser);
         const samples = new Float32Array(analyser.fftSize);
         let lastSound = performance.now();
+        // До первого слова ребёнку нужно время подумать; после речи хватает короткой паузы.
+        let heard = false;
         silenceCheck = window.setInterval(() => {
           if (context?.state !== 'running') return;
           analyser.getFloatTimeDomainData(samples);
           const power = samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
-          if (power > 0.0001) lastSound = performance.now();
-          else if (performance.now() - lastSound >= 1_500) stop();
+          if (power > 0.0001) { heard = true; lastSound = performance.now(); }
+          else if (performance.now() - lastSound >= (heard ? 1_500 : 6_000)) stop();
         }, 100);
       }
     } catch { finish(noMic); }

@@ -1,0 +1,5041 @@
+{
+ "note": "Набор неизменяемый. Написан независимо от словаря разборщика (субагент Sonnet, 14.12.2026) по каталогам T001-T200 и M001-M150. Не подгонять разборщик под эти строки. 60 из 300 запросов отложены (holdout) и хранятся отдельно; здесь разработочная часть, 240 запросов. Нумерация R001-R300 сквозная по порядку групп.",
+ "version": 1,
+ "created": "2026-12-14",
+ "counts": {
+  "direct": 80,
+  "paraphrase": 48,
+  "combo": 48,
+  "edit": 32,
+  "ambiguous": 16,
+  "unsupported": 16
+ },
+ "requests": [
+  {
+   "id": "R001",
+   "group": "direct",
+   "text": "Я пингвин-повар, у меня два столика, и каждому нужен свой заказ. Помоги ничего не перепутать.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M060",
+     "M056"
+    ],
+    "actionWords": [
+     "принять заказ",
+     "отнести на нужный столик"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T001"
+    ]
+   }
+  },
+  {
+   "id": "R002",
+   "group": "direct",
+   "text": "Хочу печь пирог, а рецепт мне подсказывают только сигналами: звонок, свет, снова звонок.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M051"
+    ],
+    "actionWords": [
+     "повторить рецепт",
+     "печь пирог"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T002"
+    ]
+   }
+  },
+  {
+   "id": "R003",
+   "group": "direct",
+   "text": "Белка-официантка кормит очередь зайцев, а они ждут по-разному: кто-то быстро обижается и уходит.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M056"
+    ],
+    "actionWords": [
+     "накормить очередь",
+     "успеть до ухода"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T003"
+    ]
+   }
+  },
+  {
+   "id": "R006",
+   "group": "direct",
+   "text": "Я сова-почтальон. Письма надо разнести по островам, а острова ездят туда-сюда.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M063",
+     "M110"
+    ],
+    "actionWords": [
+     "доставить письмо",
+     "поймать остров"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T011"
+    ]
+   }
+  },
+  {
+   "id": "R007",
+   "group": "direct",
+   "text": "Мой корабль привозит ящики в порт, но порт открывается только по часам. Надо успеть вовремя.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M063"
+    ],
+    "actionWords": [
+     "приплыть в окно времени",
+     "разгрузить ящики"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T012"
+    ]
+   }
+  },
+  {
+   "id": "R009",
+   "group": "direct",
+   "text": "Везу хрустальную вазу по кочкам, и она ни за что не должна разбиться.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M048"
+    ],
+    "actionWords": [
+     "ехать аккуратно",
+     "довезти целой"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T014"
+    ]
+   }
+  },
+  {
+   "id": "R013",
+   "group": "direct",
+   "text": "Строю маяк на плоту, а плот качается. Надо, чтобы маяк стоял ровно.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M035"
+    ],
+    "actionWords": [
+     "построить башню",
+     "уравновесить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T023"
+    ]
+   }
+  },
+  {
+   "id": "R014",
+   "group": "direct",
+   "text": "Я бобёр и строю деревню: пекарню рядом с домами, а кузницу подальше, она шумит.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M038"
+    ],
+    "actionWords": [
+     "расставить домики",
+     "выбрать соседей"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T024"
+    ]
+   }
+  },
+  {
+   "id": "R017",
+   "group": "direct",
+   "text": "Роботу надо покрасить много клеток подряд, пусть одна команда повторяется.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M132"
+    ],
+    "actionWords": [
+     "повторить команду",
+     "покрасить клетки"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T032"
+    ]
+   }
+  },
+  {
+   "id": "R018",
+   "group": "direct",
+   "text": "Программа у робота сломалась, помоги найти, на каком шаге он сбился.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M136"
+    ],
+    "actionWords": [
+     "найти ошибку",
+     "пройти по шагам"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T033"
+    ]
+   }
+  },
+  {
+   "id": "R019",
+   "group": "direct",
+   "text": "Сделай конвейер: яблоки едут вправо, а груши влево.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M065"
+    ],
+    "actionWords": [
+     "переключить заслонку",
+     "рассортировать фрукты"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T034"
+    ]
+   }
+  },
+  {
+   "id": "R020",
+   "group": "direct",
+   "text": "Робот включает полив теплицы, когда датчик чувствует дождь или сухую землю. Настроим порог.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M133"
+    ],
+    "actionWords": [
+     "настроить датчик",
+     "включить полив"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T037"
+    ]
+   }
+  },
+  {
+   "id": "R021",
+   "group": "direct",
+   "text": "Я пастушок, а овечки разбегаются во все стороны. Загони их в загон.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M084"
+    ],
+    "actionWords": [
+     "загнать овец",
+     "встать правильно"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T041"
+    ]
+   }
+  },
+  {
+   "id": "R023",
+   "group": "direct",
+   "text": "Хочу приручить пугливого лисёнка: если подойти слишком близко, он убегает.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M082"
+    ],
+    "actionWords": [
+     "держать дистанцию",
+     "подружиться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T043"
+    ]
+   }
+  },
+  {
+   "id": "R024",
+   "group": "direct",
+   "text": "Малыши заблудились в лесу, а мама зовёт их голосом. Пусть они идут на звук.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M089"
+    ],
+    "actionWords": [
+     "позвать голосом",
+     "вернуть детёнышей"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T044"
+    ]
+   }
+  },
+  {
+   "id": "R025",
+   "group": "direct",
+   "text": "У овечки колтуны в шерсти. Надо аккуратно распутать их гребнем.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M090"
+    ],
+    "actionWords": [
+     "распутать узелки",
+     "расчесать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T045"
+    ]
+   }
+  },
+  {
+   "id": "R026",
+   "group": "direct",
+   "text": "Я русалка и лечу больные кораллы светом фонарика.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M071"
+    ],
+    "actionWords": [
+     "светить на коралл",
+     "вылечить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T051"
+    ]
+   }
+  },
+  {
+   "id": "R027",
+   "group": "direct",
+   "text": "Рыбки застряли в клетках из камней, надо переключать течения, чтобы выпустить их.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M017",
+     "M092"
+    ],
+    "actionWords": [
+     "переключить течение",
+     "выпустить рыбок"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T052"
+    ]
+   }
+  },
+  {
+   "id": "R028",
+   "group": "direct",
+   "text": "Я ныряльщик, воздуха мало, надо найти путь к пузырям с воздухом.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M006"
+    ],
+    "actionWords": [
+     "нырять",
+     "добраться до воздуха"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T053"
+    ]
+   }
+  },
+  {
+   "id": "R029",
+   "group": "direct",
+   "text": "Собираю жемчуг на дне, пока отлив, а потом вода вернётся.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M006",
+     "M030"
+    ],
+    "actionWords": [
+     "собрать жемчуг",
+     "успеть до прилива"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T054"
+    ]
+   }
+  },
+  {
+   "id": "R030",
+   "group": "direct",
+   "text": "Дельфин ведёт кита по узкому проходу: щёлкает и слушает эхо.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M027"
+    ],
+    "actionWords": [
+     "щёлкнуть",
+     "послушать эхо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T055"
+    ]
+   }
+  },
+  {
+   "id": "R032",
+   "group": "direct",
+   "text": "Хочу вырастить синий помидор. Какие цветы надо скрестить?",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M072"
+    ],
+    "actionWords": [
+     "скрестить растения",
+     "вырастить плод"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T062"
+    ]
+   }
+  },
+  {
+   "id": "R033",
+   "group": "direct",
+   "text": "Дождь один, а грядок много. Раздели воду так, чтобы всем хватило.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M074",
+     "M071"
+    ],
+    "actionWords": [
+     "направить тучу",
+     "полить грядки"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T063"
+    ]
+   }
+  },
+  {
+   "id": "R034",
+   "group": "direct",
+   "text": "Ночью будет заморозок! Помоги фермеру спасти помидоры.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M077"
+    ],
+    "actionWords": [
+     "согреть теплицу",
+     "спасти урожай"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T064"
+    ]
+   }
+  },
+  {
+   "id": "R035",
+   "group": "direct",
+   "text": "Земля устала. Давай сажать горох и пшеницу по очереди, чтобы она отдохнула.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M079"
+    ],
+    "actionWords": [
+     "сажать по очереди",
+     "вернуть силу земле"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T065"
+    ]
+   }
+  },
+  {
+   "id": "R036",
+   "group": "direct",
+   "text": "Я космонавт, станция вращается, а мне надо к ней пристыковаться.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M046"
+    ],
+    "actionWords": [
+     "подлететь",
+     "пристыковаться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T071"
+    ]
+   }
+  },
+  {
+   "id": "R037",
+   "group": "direct",
+   "text": "Посади ракету на Луну, а топлива осталось совсем чуть-чуть.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M043"
+    ],
+    "actionWords": [
+     "посадить ракету",
+     "экономить топливо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T072"
+    ]
+   }
+  },
+  {
+   "id": "R038",
+   "group": "direct",
+   "text": "На космической станции в одних отсеках кончается кислород. Перегони его туда, где нужнее.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M064"
+    ],
+    "actionWords": [
+     "перенаправить воздух",
+     "дышать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T073"
+    ]
+   }
+  },
+  {
+   "id": "R041",
+   "group": "direct",
+   "text": "Я гоночная машинка и хочу срезать путь, но это съест много энергии.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M126"
+    ],
+    "actionWords": [
+     "срезать путь",
+     "беречь энергию"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T081"
+    ]
+   }
+  },
+  {
+   "id": "R042",
+   "group": "direct",
+   "text": "Парусная лодка против ветра. Надо плыть зигзагами и прийти первым.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M041"
+    ],
+    "actionWords": [
+     "повернуть парус",
+     "плыть против ветра"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T082"
+    ]
+   }
+  },
+  {
+   "id": "R043",
+   "group": "direct",
+   "text": "Эстафета: я бегу и на ходу передаю огонёк другу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M123"
+    ],
+    "actionWords": [
+     "передать огонёк",
+     "бежать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T083"
+    ]
+   }
+  },
+  {
+   "id": "R045",
+   "group": "direct",
+   "text": "Спуск с горы на санках: не вылети на поворотах и не потеряй скорость.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M045",
+     "M004"
+    ],
+    "actionWords": [
+     "скользить",
+     "вписаться в поворот"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T085"
+    ]
+   }
+  },
+  {
+   "id": "R046",
+   "group": "direct",
+   "text": "Орёл набирает высоту на тёплых потоках воздуха, а потом летит дальше.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M005"
+    ],
+    "actionWords": [
+     "кружить в потоке",
+     "набрать высоту"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T091"
+    ]
+   }
+  },
+  {
+   "id": "R047",
+   "group": "direct",
+   "text": "Хочу приземлиться на спину огромной черепахи, которая плывёт по небу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M043"
+    ],
+    "actionWords": [
+     "заходить на посадку",
+     "сесть на спину"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T092"
+    ]
+   }
+  },
+  {
+   "id": "R048",
+   "group": "direct",
+   "text": "Воздушный шар надо провести между слоями облаков: нагревай, и он поднимется.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M050"
+    ],
+    "actionWords": [
+     "нагреть шар",
+     "подняться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T094"
+    ]
+   }
+  },
+  {
+   "id": "R049",
+   "group": "direct",
+   "text": "Мы с братом несём гнездо вдвоём, каждый за свой край.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M010"
+    ],
+    "actionWords": [
+     "нести вместе",
+     "держать гнездо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T095"
+    ]
+   }
+  },
+  {
+   "id": "R050",
+   "group": "direct",
+   "text": "Хочу пролетать сквозь кольца в такт барабану.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M111"
+    ],
+    "actionWords": [
+     "лететь в такт",
+     "пролететь сквозь кольцо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T099"
+    ]
+   }
+  },
+  {
+   "id": "R051",
+   "group": "direct",
+   "text": "Переверни всю комнату так, чтобы шарик скатился в ящик.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M012"
+    ],
+    "actionWords": [
+     "перевернуть притяжение",
+     "скатить шарик"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T101"
+    ]
+   }
+  },
+  {
+   "id": "R052",
+   "group": "direct",
+   "text": "Остров на качелях, надо разложить грузы, чтобы он не перевесил в одну сторону.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M013"
+    ],
+    "actionWords": [
+     "положить груз",
+     "уравновесить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T102"
+    ]
+   }
+  },
+  {
+   "id": "R053",
+   "group": "direct",
+   "text": "Натяни пружину ровно так, чтобы мячик попал в окошко.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M018"
+    ],
+    "actionWords": [
+     "сжать пружину",
+     "отпустить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T103"
+    ]
+   }
+  },
+  {
+   "id": "R054",
+   "group": "direct",
+   "text": "Тележку толкают магниты. Расставь их так, чтобы она доехала до конца.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M011"
+    ],
+    "actionWords": [
+     "поставить магнит",
+     "притянуть тележку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T104"
+    ]
+   }
+  },
+  {
+   "id": "R055",
+   "group": "direct",
+   "text": "Налей воду в стакан ровно до чёрточки, ни капли больше.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M014"
+    ],
+    "actionWords": [
+     "перелить воду",
+     "остановиться на чёрточке"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T106"
+    ]
+   }
+  },
+  {
+   "id": "R056",
+   "group": "direct",
+   "text": "Разбуди все маяки: свет от фонаря надо направить зеркалами.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M091"
+    ],
+    "actionWords": [
+     "повернуть зеркало",
+     "зажечь маяк"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T111"
+    ]
+   }
+  },
+  {
+   "id": "R057",
+   "group": "direct",
+   "text": "Смешай красный и синий лучи, чтобы получился фиолетовый.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M091",
+     "M116"
+    ],
+    "actionWords": [
+     "направить луч",
+     "получить цвет"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T112"
+    ]
+   }
+  },
+  {
+   "id": "R058",
+   "group": "direct",
+   "text": "Ворота откроются, только если нажаты две плиты, а третья нет.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M135"
+    ],
+    "actionWords": [
+     "встать на плиту",
+     "открыть ворота"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T113"
+    ]
+   }
+  },
+  {
+   "id": "R059",
+   "group": "direct",
+   "text": "Угадай мой код из четырёх цифр, а я буду говорить, сколько цифр совпало.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M093"
+    ],
+    "actionWords": [
+     "угадать код",
+     "учесть подсказку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T117"
+    ]
+   }
+  },
+  {
+   "id": "R060",
+   "group": "direct",
+   "text": "Нажимаешь на клетку, и соседние тоже переворачиваются. Надо сделать все светлыми.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M097"
+    ],
+    "actionWords": [
+     "нажать клетку",
+     "перевернуть соседей"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T118"
+    ]
+   }
+  },
+  {
+   "id": "R061",
+   "group": "direct",
+   "text": "Барабанщик играет ритм, а я повторяю его хлопками.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M111"
+    ],
+    "actionWords": [
+     "хлопать в ладоши",
+     "повторить ритм"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T121"
+    ]
+   }
+  },
+  {
+   "id": "R062",
+   "group": "direct",
+   "text": "Я дирижёр: поднимаю руки, и хор поёт громче, опускаю, и тише.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M113"
+    ],
+    "actionWords": [
+     "махать руками",
+     "вести хор"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T122"
+    ]
+   }
+  },
+  {
+   "id": "R063",
+   "group": "direct",
+   "text": "Лес проснётся, если сыграть для него правильную мелодию.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M112"
+    ],
+    "actionWords": [
+     "сыграть мелодию",
+     "разбудить лес"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T123"
+    ]
+   }
+  },
+  {
+   "id": "R064",
+   "group": "direct",
+   "text": "Собери из дорожек барабанов и свистулек зацикленную песню.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M114"
+    ],
+    "actionWords": [
+     "положить дорожку",
+     "запустить песню"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T124"
+    ]
+   }
+  },
+  {
+   "id": "R065",
+   "group": "direct",
+   "text": "В мелодии пропали одна нота, найди, где именно и какая.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M112"
+    ],
+    "actionWords": [
+     "послушать",
+     "вставить ноту"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T125"
+    ]
+   }
+  },
+  {
+   "id": "R066",
+   "group": "direct",
+   "text": "Смешай краску так, чтобы получился точно такой же цвет, как на образце.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M116"
+    ],
+    "actionWords": [
+     "смешать краски",
+     "сравнить с образцом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T131"
+    ]
+   }
+  },
+  {
+   "id": "R068",
+   "group": "direct",
+   "text": "Сплети ковёр с узором: красная нитка через одну, остальные по очереди.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M120"
+    ],
+    "actionWords": [
+     "переплести нитки",
+     "сплести ковёр"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T133"
+    ]
+   }
+  },
+  {
+   "id": "R069",
+   "group": "direct",
+   "text": "Слепи фигуру из глины, чтобы тень с трёх сторон была такой, как на картинке.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M118"
+    ],
+    "actionWords": [
+     "лепить",
+     "повернуть фигуру"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T134"
+    ]
+   }
+  },
+  {
+   "id": "R070",
+   "group": "direct",
+   "text": "Игрушка не едет: надо поставить шестерёнки так, чтобы они зацепились.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M034"
+    ],
+    "actionWords": [
+     "поставить шестерёнку",
+     "завести игрушку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T136"
+    ]
+   }
+  },
+  {
+   "id": "R072",
+   "group": "direct",
+   "text": "Какая тень чья? Подбери каждому предмету его тень.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M098"
+    ],
+    "actionWords": [
+     "сопоставить",
+     "исключить лишнее"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T142"
+    ]
+   }
+  },
+  {
+   "id": "R073",
+   "group": "direct",
+   "text": "Ночью что-то шумит в доме. Найди, откуда идёт звук.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M021"
+    ],
+    "actionWords": [
+     "слушать",
+     "идти на звук"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T143"
+    ]
+   }
+  },
+  {
+   "id": "R075",
+   "group": "direct",
+   "text": "Клад спрятан где-то между двумя маяками. Найди это место по направлениям.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M026"
+    ],
+    "actionWords": [
+     "посмотреть с маяков",
+     "найти место"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T149"
+    ]
+   }
+  },
+  {
+   "id": "R076",
+   "group": "direct",
+   "text": "Настрой светофоры так, чтобы машины ехали без остановок.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M138"
+    ],
+    "actionWords": [
+     "переключить светофор",
+     "пропустить поток"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T151"
+    ]
+   }
+  },
+  {
+   "id": "R077",
+   "group": "direct",
+   "text": "В высоком доме один лифт, а людей на разных этажах много. Развези всех.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M137"
+    ],
+    "actionWords": [
+     "вызвать лифт",
+     "везти людей"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T152"
+    ]
+   }
+  },
+  {
+   "id": "R078",
+   "group": "direct",
+   "text": "Переведи стрелки на путях, чтобы два поезда не встретились.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M042"
+    ],
+    "actionWords": [
+     "перевести стрелку",
+     "пропустить поезд"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T153"
+    ]
+   }
+  },
+  {
+   "id": "R080",
+   "group": "direct",
+   "text": "Электричества мало, а домов много. Раздели его так, чтобы хватило самым важным.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M064"
+    ],
+    "actionWords": [
+     "передать энергию",
+     "зажечь свет"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T155"
+    ]
+   }
+  },
+  {
+   "id": "R081",
+   "group": "direct",
+   "text": "Я муравей и тащу кусок сахара через огромную кухню.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M009"
+    ],
+    "actionWords": [
+     "тащить сахар",
+     "перелезть через препятствие"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T161"
+    ]
+   }
+  },
+  {
+   "id": "R082",
+   "group": "direct",
+   "text": "Я мышка, а по магазину ездят огромные тележки. Надо их обойти.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M127"
+    ],
+    "actionWords": [
+     "обойти тележку",
+     "найти просвет"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T162"
+    ]
+   }
+  },
+  {
+   "id": "R083",
+   "group": "direct",
+   "text": "Хочу стать тонким и протиснуться сквозь дырки сита.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M150"
+    ],
+    "actionWords": [
+     "сжаться",
+     "пролезть сквозь сито"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T163"
+    ]
+   }
+  },
+  {
+   "id": "R085",
+   "group": "direct",
+   "text": "Я плыву по ванне на мыльнице как на лодке, а вокруг огромные волны.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M015"
+    ],
+    "actionWords": [
+     "грести",
+     "плыть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T166"
+    ]
+   }
+  },
+  {
+   "id": "R086",
+   "group": "direct",
+   "text": "Дверь открывается только если я сам из прошлого нажмёт на кнопку.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M101"
+    ],
+    "actionWords": [
+     "записать себя",
+     "встать вместе с собой"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T171"
+    ]
+   }
+  },
+  {
+   "id": "R087",
+   "group": "direct",
+   "text": "Отмотай назад только вазу, чтобы она снова стала целой.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M102"
+    ],
+    "actionWords": [
+     "отмотать время вещи",
+     "склеить вазу"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T172"
+    ]
+   }
+  },
+  {
+   "id": "R089",
+   "group": "direct",
+   "text": "Платформы крутятся, а мне надо прыгнуть, когда они выстроятся рядом.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M110"
+    ],
+    "actionWords": [
+     "поймать момент",
+     "перепрыгнуть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T175"
+    ]
+   }
+  },
+  {
+   "id": "R090",
+   "group": "direct",
+   "text": "Река бежит слишком быстро, замедли её, чтобы я мог перейти.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M103"
+    ],
+    "actionWords": [
+     "замедлить реку",
+     "перейти"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T178"
+    ]
+   }
+  },
+  {
+   "id": "R091",
+   "group": "direct",
+   "text": "Мы идём в горы. Выбери, что взять с собой, чтобы припасов хватило на перевал.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M068",
+     "M070"
+    ],
+    "actionWords": [
+     "собрать рюкзак",
+     "выбрать припасы"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T181"
+    ]
+   }
+  },
+  {
+   "id": "R092",
+   "group": "direct",
+   "text": "Идём по пещере, факелы гаснут один за другим. Надо успеть выйти.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M025"
+    ],
+    "actionWords": [
+     "идти по огонькам",
+     "успеть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T182"
+    ]
+   }
+  },
+  {
+   "id": "R094",
+   "group": "direct",
+   "text": "Я заблудился, но по дороге ставил метки. Теперь надо вернуться по ним домой.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M024"
+    ],
+    "actionWords": [
+     "ставить метки",
+     "вернуться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T184"
+    ]
+   }
+  },
+  {
+   "id": "R095",
+   "group": "direct",
+   "text": "Альпинисты идут связкой по скале. Надо подниматься по очереди и держать верёвку.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M009",
+     "M010"
+    ],
+    "actionWords": [
+     "лезть по скале",
+     "держать верёвку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T187"
+    ]
+   }
+  },
+  {
+   "id": "R096",
+   "group": "direct",
+   "text": "Я волшебник и меняюсь местами со своим отражением в озере.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M106"
+    ],
+    "actionWords": [
+     "поменяться местами",
+     "пройти сквозь отражение"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T191"
+    ]
+   }
+  },
+  {
+   "id": "R097",
+   "group": "direct",
+   "text": "Перенеси прыгучесть с мячика на камень, чтобы камень стал упругим.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M146"
+    ],
+    "actionWords": [
+     "перенести свойство",
+     "сделать упругим"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T192"
+    ]
+   }
+  },
+  {
+   "id": "R098",
+   "group": "direct",
+   "text": "Хочу скопировать способность зверя, которого встретил, и использовать её.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M147"
+    ],
+    "actionWords": [
+     "скопировать способность",
+     "применить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T193"
+    ]
+   }
+  },
+  {
+   "id": "R099",
+   "group": "direct",
+   "text": "Вырасти лестницу из облаков, чтобы взобраться на небесный замок.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M143"
+    ],
+    "actionWords": [
+     "посадить семечко",
+     "подняться по лестнице"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T194"
+    ]
+   }
+  },
+  {
+   "id": "R100",
+   "group": "direct",
+   "text": "Останови водопад, превратив его в камень, и пройди по нему.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M149"
+    ],
+    "actionWords": [
+     "заколдовать водопад",
+     "пройти по камню"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T196"
+    ]
+   }
+  },
+  {
+   "id": "R101",
+   "group": "paraphrase",
+   "text": "ну значит я кот и у меня кафешка а там два стола и один хочет суп а другой пирожок надо чтоб я не перепутал кому чо нести",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M060",
+     "M056"
+    ],
+    "actionWords": [
+     "принять заказ",
+     "отнести на нужный стол"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T001"
+    ]
+   }
+  },
+  {
+   "id": "R103",
+   "group": "paraphrase",
+   "text": "у меня закончился сахар а гости уже сидят и ждут!! можт мёдом подсластить, или вареньем? и потом всё равно подать чай",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M057"
+    ],
+    "actionWords": [
+     "подсластить другим",
+     "подать чай"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T004"
+    ]
+   }
+  },
+  {
+   "id": "R104",
+   "group": "paraphrase",
+   "text": "я хочу быть почтальоном на облаках, а потом почта разлетелась, и надо её ловить и разносить по домикам",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M063"
+    ],
+    "actionWords": [
+     "ловить письма",
+     "разнести по домикам"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T011",
+     "T016"
+    ]
+   }
+  },
+  {
+   "id": "R106",
+   "group": "paraphrase",
+   "text": "кароч я курьер у меня рюкзак малинький а посылок много, надо выбрать какие брать чтобы всё влезло",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M068"
+    ],
+    "actionWords": [
+     "выбрать посылки",
+     "упаковать рюкзак"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T018"
+    ]
+   }
+  },
+  {
+   "id": "R108",
+   "group": "paraphrase",
+   "text": "мы строим домик на плоту, и он качается, а потом нужно поставить его так чтобы он не упал в воду",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M035"
+    ],
+    "actionWords": [
+     "поставить груз",
+     "не дать упасть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T023"
+    ]
+   }
+  },
+  {
+   "id": "R109",
+   "group": "paraphrase",
+   "text": "а у меня есть игра где робот хотит по клеточкам по моим карточкам и потом он должен дойти до флажка",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M131"
+    ],
+    "actionWords": [
+     "выложить карточки",
+     "дойти до флажка"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T031"
+    ]
+   }
+  },
+  {
+   "id": "R110",
+   "group": "paraphrase",
+   "text": "робот пошёл не туда!! чо сломалось, надо посматреть по шагам где он свернул и починить",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M136"
+    ],
+    "actionWords": [
+     "посмотреть по шагам",
+     "починить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T033"
+    ]
+   }
+  },
+  {
+   "id": "R113",
+   "group": "paraphrase",
+   "text": "я рыбка маленькая и мне надо доплытъ до пузыря, чтоб подышать, а потом опять нырнуть за ракушкой, так много раз",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M006"
+    ],
+    "actionWords": [
+     "плыть к пузырю",
+     "нырнуть за ракушкой"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T053"
+    ]
+   }
+  },
+  {
+   "id": "R114",
+   "group": "paraphrase",
+   "text": "а пусть кит потеряется в тумане под водой, а я как дельфин кричу ему и слышу где стены и веду его",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M027"
+    ],
+    "actionWords": [
+     "крикнуть",
+     "слушать эхо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T055"
+    ]
+   }
+  },
+  {
+   "id": "R115",
+   "group": "paraphrase",
+   "text": "я фермер у меня огорот и всё засохло, а потом туча приплыла и мне надо её двигать к грядкам по очереди",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M074"
+    ],
+    "actionWords": [
+     "двигать тучу",
+     "полить грядки"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T063"
+    ]
+   }
+  },
+  {
+   "id": "R116",
+   "group": "paraphrase",
+   "text": "пчёлка летает и носит пыльцу с цветочка на цветочек и потом вырастают новые красивые цветы другого цвета",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M072"
+    ],
+    "actionWords": [
+     "переносить пыльцу",
+     "вырастить новые цветы"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T062"
+    ]
+   }
+  },
+  {
+   "id": "R117",
+   "group": "paraphrase",
+   "text": "я хачу в космосе летать на ракете но чтоб там было мало топлива и надо аккуратно сесть на луну а то разобьюсь",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M043"
+    ],
+    "actionWords": [
+     "лететь",
+     "мягко сесть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T072"
+    ]
+   }
+  },
+  {
+   "id": "R118",
+   "group": "paraphrase",
+   "text": "а можно игру где мы с другом на спутнике и надо чтоб свет доходил до панелей из тени от планеты",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M091"
+    ],
+    "actionWords": [
+     "повернуть панель",
+     "вывести из тени"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T075"
+    ]
+   }
+  },
+  {
+   "id": "R119",
+   "group": "paraphrase",
+   "text": "гонка на лотках!!! ветер дует прямо в лицо, надо поворачивать парус и плыть зигзагом и всех обогнать",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M041"
+    ],
+    "actionWords": [
+     "поворачивать парус",
+     "плыть зигзагом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T082"
+    ]
+   }
+  },
+  {
+   "id": "R120",
+   "group": "paraphrase",
+   "text": "сделай как на горке: ъеду на санках, потом поворот, потом ещё один, и надо не слететь, а потом финиш",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M045",
+     "M004"
+    ],
+    "actionWords": [
+     "скользить",
+     "не слететь"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T085"
+    ]
+   }
+  },
+  {
+   "id": "R121",
+   "group": "paraphrase",
+   "text": "я птичька и вакруг нет ветра, а потом нашла тёплый воздух от земли и кружусь в нём чтобы подняться выше гор",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M005"
+    ],
+    "actionWords": [
+     "кружить",
+     "подняться выше"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T091"
+    ]
+   }
+  },
+  {
+   "id": "R122",
+   "group": "paraphrase",
+   "text": "мы с мамой-птицей несём в клюве ветку для гнезда, но каждый свою половинку и надо лететь вместе, а то уронишь",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M010"
+    ],
+    "actionWords": [
+     "нести вместе",
+     "лететь рядом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T095"
+    ]
+   }
+  },
+  {
+   "id": "R123",
+   "group": "paraphrase",
+   "text": "там шарик, а потом пол станавится стеной, а потом потолком и шарик катится в дырку, я хочу всё это крутить",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M012"
+    ],
+    "actionWords": [
+     "крутить комнату",
+     "скатить шарик"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T101"
+    ]
+   }
+  },
+  {
+   "id": "R124",
+   "group": "paraphrase",
+   "text": "хачу магниты!! чтоб один тянул тележку, а другой отталкивал, и она ехала по рельсам к домику",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M011"
+    ],
+    "actionWords": [
+     "поставить магниты",
+     "толкать тележку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T104"
+    ]
+   }
+  },
+  {
+   "id": "R125",
+   "group": "paraphrase",
+   "text": "фонарик светит на стену, а я ставлю зеркальца, а потом свет доходит до лампочки и она загорается",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M091"
+    ],
+    "actionWords": [
+     "поставить зеркало",
+     "зажечь лампочку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T111"
+    ]
+   }
+  },
+  {
+   "id": "R126",
+   "group": "paraphrase",
+   "text": "там цыфры спрятаны и надо угодывать а мне говорят сколько угадал и в итоге открывается сундук",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M093"
+    ],
+    "actionWords": [
+     "угадывать цифры",
+     "открыть сундук"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T117"
+    ]
+   }
+  },
+  {
+   "id": "R128",
+   "group": "paraphrase",
+   "text": "я играю на барабане и надо повторить, а в середине одной ноты нет, и я должен догадаться какой",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M112"
+    ],
+    "actionWords": [
+     "послушать",
+     "вставить ноту"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T125"
+    ]
+   }
+  },
+  {
+   "id": "R129",
+   "group": "paraphrase",
+   "text": "вот есть краска красная и жёлтая и надо смешать так чтобы получилась морковка по цвету, а потом раскрасить зайца",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M116"
+    ],
+    "actionWords": [
+     "смешать краску",
+     "раскрасить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T131"
+    ]
+   }
+  },
+  {
+   "id": "R130",
+   "group": "paraphrase",
+   "text": "я вырезаю из бумаги снежинку и складываю её пополам, а потом разворачиваю, а там красивый узор как на картинке",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M117"
+    ],
+    "actionWords": [
+     "сложить бумагу",
+     "вырезать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T139"
+    ]
+   }
+  },
+  {
+   "id": "R131",
+   "group": "paraphrase",
+   "text": "следы на снегу вели вроде к дому, а потом пропали, и я думаю кто это был, и иду по ним и ищу",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M022"
+    ],
+    "actionWords": [
+     "идти по следам",
+     "догадаться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T141"
+    ]
+   }
+  },
+  {
+   "id": "R132",
+   "group": "paraphrase",
+   "text": "кто-то стощил торт!! я дтектив надо найти по крошкам куда они пошли и потом спросить подозреваемых",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M022",
+     "M098"
+    ],
+    "actionWords": [
+     "идти по крошкам",
+     "спросить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T145",
+     "T150"
+    ]
+   }
+  },
+  {
+   "id": "R133",
+   "group": "paraphrase",
+   "text": "светафоры у нас дурацкие, машины стоят на каждом перекрёстке, хочу чтоб они зелёные волной шли",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M138"
+    ],
+    "actionWords": [
+     "переключить светофоры",
+     "пустить зелёную волну"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T151"
+    ]
+   }
+  },
+  {
+   "id": "R135",
+   "group": "paraphrase",
+   "text": "я маленкая мышка а ложка огромная, и надо через неё как-то перебраться чтоб достать сыр со стола",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M009"
+    ],
+    "actionWords": [
+     "забраться",
+     "достать сыр"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T164"
+    ]
+   }
+  },
+  {
+   "id": "R136",
+   "group": "paraphrase",
+   "text": "представь что я стала крошечной и плыву на мыле по ванне пока вода булькает, а потом надо к кораблику",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M015"
+    ],
+    "actionWords": [
+     "плыть на мыле",
+     "добраться до кораблика"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T166"
+    ]
+   }
+  },
+  {
+   "id": "R137",
+   "group": "paraphrase",
+   "text": "сделай что я как будто два человека, один нажал кнопку в прошлом, а другой прошёл в дверь потом",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M101"
+    ],
+    "actionWords": [
+     "записать себя",
+     "пройти в дверь"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T171"
+    ]
+   }
+  },
+  {
+   "id": "R138",
+   "group": "paraphrase",
+   "text": "там время замедляется когда стою в кружочке, и тогда можно успеть поймать падающий шарик, а потом он уже не падает",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M103"
+    ],
+    "actionWords": [
+     "встать в круг",
+     "поймать шарик"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T178",
+     "T170"
+    ]
+   }
+  },
+  {
+   "id": "R139",
+   "group": "paraphrase",
+   "text": "мы идём в поход в горы и надо решить что нести: палатку или еду, а то тяжело, и потом ещё карабкаться",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M070",
+     "M068"
+    ],
+    "actionWords": [
+     "выбрать вещи",
+     "нести рюкзак"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T181"
+    ]
+   }
+  },
+  {
+   "id": "R140",
+   "group": "paraphrase",
+   "text": "сейчас вечер, скоро вода придёт, а у меня палатки не поставлены, нужно быстрее успеть пока не затопило",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M030"
+    ],
+    "actionWords": [
+     "ставить палатку",
+     "успеть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T183"
+    ]
+   }
+  },
+  {
+   "id": "R142",
+   "group": "paraphrase",
+   "text": "а пусть водопад замёрзнет как камень и по нему можно будет подняться на гору, а потом оттаять",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M149"
+    ],
+    "actionWords": [
+     "заколдовать водопад",
+     "подняться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T196"
+    ]
+   }
+  },
+  {
+   "id": "R143",
+   "group": "paraphrase",
+   "text": "хочу семечко чтоб выросла лестница до облаков и я по ней забралась на радугу и катилась вниз",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M143"
+    ],
+    "actionWords": [
+     "полить семечко",
+     "забраться"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T194"
+    ]
+   }
+  },
+  {
+   "id": "R145",
+   "group": "paraphrase",
+   "text": "а у меня щенок, он не слушается, надо ему показывать как сидеть и давать вкусняшку когда сделает",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M081"
+    ],
+    "actionWords": [
+     "показать команду",
+     "дать вкусняшку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T046"
+    ]
+   }
+  },
+  {
+   "id": "R146",
+   "group": "paraphrase",
+   "text": "там зверёк грустный и надо угадать чо ему надо по тому как он машет хвостом, а потом принести",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M083"
+    ],
+    "actionWords": [
+     "понять жест",
+     "принести"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T047"
+    ]
+   }
+  },
+  {
+   "id": "R147",
+   "group": "paraphrase",
+   "text": "я король мороженого, надо делить его на кучу детей и чтоб каждому досталось одинаково иначе будет скандал",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M053"
+    ],
+    "actionWords": [
+     "поделить поровну",
+     "раздать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T005"
+    ]
+   }
+  },
+  {
+   "id": "R148",
+   "group": "paraphrase",
+   "text": "нужен лифт который возит всех: зайца на третий этаж, ёжика на пятый, а они жмут одновременно!",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M137"
+    ],
+    "actionWords": [
+     "нажать кнопку",
+     "развезти по этажам"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T152"
+    ]
+   }
+  },
+  {
+   "id": "R149",
+   "group": "paraphrase",
+   "text": "ну карочи я строю башню из блоков и она должна быть высокая но не падать а ветер дует и качает",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M035"
+    ],
+    "actionWords": [
+     "ставить блоки",
+     "не дать упасть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T023"
+    ]
+   }
+  },
+  {
+   "id": "R152",
+   "group": "paraphrase",
+   "text": "пират на астрове закапывает клад, а потом ставит крестик на карте, а я потом по этой карте должен найти где",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M024"
+    ],
+    "actionWords": [
+     "поставить крестик",
+     "найти клад"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T184"
+    ]
+   }
+  },
+  {
+   "id": "R153",
+   "group": "paraphrase",
+   "text": "кошка хочет забраться на дерево но ветки качаются и только в нужный момент можно прыгнуть на следующую",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M003"
+    ],
+    "actionWords": [
+     "качаться",
+     "прыгнуть на ветку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R154",
+   "group": "paraphrase",
+   "text": "хочу играть за сову, ночью лечу над лесом и слушаю где шуршит мышка, и ловлю её",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M021"
+    ],
+    "actionWords": [
+     "слушать",
+     "поймать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T143"
+    ]
+   }
+  },
+  {
+   "id": "R155",
+   "group": "paraphrase",
+   "text": "ну пусть будет принцесса и у неё дракон-друг и они вместе тащат тяжёлую телегу, но по одному не получается",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M010"
+    ],
+    "actionWords": [
+     "тянуть вместе",
+     "довезти"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T049"
+    ]
+   }
+  },
+  {
+   "id": "R156",
+   "group": "paraphrase",
+   "text": "я рисую линию и это мостик через речку, только чернил мало, так что нельзя криво, а то не хватит",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M115"
+    ],
+    "actionWords": [
+     "рисовать линию",
+     "перейти по мосту"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T140"
+    ]
+   }
+  },
+  {
+   "id": "R157",
+   "group": "paraphrase",
+   "text": "мы играем в догонялки на льдинах, они плавают, и надо прыгать с одной на другую пока она не уплыла далеко",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M007"
+    ],
+    "actionWords": [
+     "прыгать по льдинам",
+     "поймать"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R158",
+   "group": "paraphrase",
+   "text": "можно игру где зайчик ждёт на остановке автобус а он приезжает не по расписанию и надо успеть везде",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M063"
+    ],
+    "actionWords": [
+     "ждать автобус",
+     "пересесть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T160"
+    ]
+   }
+  },
+  {
+   "id": "R160",
+   "group": "paraphrase",
+   "text": "а пусть мы с динозавриком идём в гости к бабушке и несём пирожки, но по дороге речка и надо соорудить как перейти, и потом ещё дождь начинается",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M031",
+     "M057"
+    ],
+    "actionWords": [
+     "построить переход",
+     "донести пирожки"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T021"
+    ]
+   }
+  },
+  {
+   "id": "R161",
+   "group": "combo",
+   "text": "Дракон готовит мороженое и замораживает реку, чтобы провести по льду птенцов.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M052",
+     "M141",
+     "M084"
+    ],
+    "actionWords": [
+     "приготовить мороженое",
+     "заморозить реку",
+     "вести птенцов"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T006",
+     "T042"
+    ]
+   }
+  },
+  {
+   "id": "R162",
+   "group": "combo",
+   "text": "Выращу на ферме тыкву, отдам её в кафе на суп, а остатки скормлю ослику.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M071",
+     "M052",
+     "M081"
+    ],
+    "actionWords": [
+     "вырастить тыкву",
+     "сварить суп",
+     "покормить ослика"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T062",
+     "T003",
+     "T043"
+    ]
+   }
+  },
+  {
+   "id": "R163",
+   "group": "combo",
+   "text": "Я сова-почтальон: беру письма в порту, а потом лечу на термиках, чтобы успеть до заката.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M063",
+     "M005"
+    ],
+    "actionWords": [
+     "взять письма",
+     "лететь на потоке"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T012",
+     "T091"
+    ]
+   }
+  },
+  {
+   "id": "R165",
+   "group": "combo",
+   "text": "Робот запоминает команды, а потом повторяет их циклом, чтобы покрасить всю теплицу и включить полив.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M132",
+     "M133"
+    ],
+    "actionWords": [
+     "повторить команду",
+     "включить полив"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T032",
+     "T037"
+    ]
+   }
+  },
+  {
+   "id": "R166",
+   "group": "combo",
+   "text": "Космонавт стыкуется со станцией, а потом перекачивает кислород в отсек, где растёт огород.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M046",
+     "M064",
+     "M071"
+    ],
+    "actionWords": [
+     "пристыковаться",
+     "передать кислород",
+     "полить растения"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T071",
+     "T073",
+     "T074"
+    ]
+   }
+  },
+  {
+   "id": "R167",
+   "group": "combo",
+   "text": "Русалка светит на коралл, а потом ведёт кита по узкому проходу эхом.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M071",
+     "M027"
+    ],
+    "actionWords": [
+     "посветить на коралл",
+     "позвать кита эхом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T051",
+     "T055"
+    ]
+   }
+  },
+  {
+   "id": "R169",
+   "group": "combo",
+   "text": "Белка собирает орехи на дереве, потом меняет их у ежа на яблоки, а яблоки везёт в город на лодке.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M062",
+     "M041"
+    ],
+    "actionWords": [
+     "собрать орехи",
+     "обменять",
+     "плыть под парусом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T013",
+     "T082"
+    ]
+   }
+  },
+  {
+   "id": "R170",
+   "group": "combo",
+   "text": "Волшебник превращает пар в дождь, чтобы заработала мельница, а мука из неё идёт в пекарню.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M142",
+     "M034",
+     "M052"
+    ],
+    "actionWords": [
+     "превратить пар в дождь",
+     "запустить мельницу",
+     "испечь хлеб"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T199",
+     "T026",
+     "T002"
+    ]
+   }
+  },
+  {
+   "id": "R171",
+   "group": "combo",
+   "text": "Динозавр ставит магниты, чтобы тележка с яйцами доехала до гнезда, а потом сам несёт гнездо через мост.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M011",
+     "M031"
+    ],
+    "actionWords": [
+     "поставить магнит",
+     "построить мост"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T104",
+     "T021"
+    ]
+   }
+  },
+  {
+   "id": "R172",
+   "group": "combo",
+   "text": "Я лиса, прыгаю по упругим грибам, а потом по лиане перелетаю ручей.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M007",
+     "M003"
+    ],
+    "actionWords": [
+     "прыгать по грибам",
+     "качаться на лиане"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R175",
+   "group": "combo",
+   "text": "Пират находит остров по двум маякам, откапывает сундук, а потом делит добычу поровну между друзьями.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M026",
+     "M029",
+     "M053"
+    ],
+    "actionWords": [
+     "определить место",
+     "раскопать",
+     "поделить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T149",
+     "T148",
+     "T005"
+    ]
+   }
+  },
+  {
+   "id": "R176",
+   "group": "combo",
+   "text": "Пчёлка опыляет красные цветы, а я потом собираю мёд и несу его в кафе на десерт.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M072",
+     "M052"
+    ],
+    "actionWords": [
+     "опылить цветы",
+     "приготовить десерт"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T061",
+     "T001"
+    ]
+   }
+  },
+  {
+   "id": "R177",
+   "group": "combo",
+   "text": "Лётчик везёт хрупкую посылку по воздуху против ветра, а на посадке надо мягко сесть на крышу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M048",
+     "M043"
+    ],
+    "actionWords": [
+     "везти посылку",
+     "мягко сесть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T014",
+     "T096"
+    ]
+   }
+  },
+  {
+   "id": "R178",
+   "group": "combo",
+   "text": "Мышонок становится тонким, чтобы пролезть сквозь решётку, а потом крутит рычаги и уравновешивает качели, чтобы открыть дверь.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M150",
+     "M013"
+    ],
+    "actionWords": [
+     "стать тонким",
+     "уравновесить качели"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T163",
+     "T102"
+    ]
+   }
+  },
+  {
+   "id": "R179",
+   "group": "combo",
+   "text": "Мы с другом играем музыку, и лес просыпается; потом деревья вырастают в лестницу до облаков.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M112",
+     "M143"
+    ],
+    "actionWords": [
+     "сыграть мелодию",
+     "подняться по лестнице"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T123",
+     "T194"
+    ]
+   }
+  },
+  {
+   "id": "R180",
+   "group": "combo",
+   "text": "Робот-садовник по датчику поливает грядки, а потом ждёт дождя, который собирает облаками в нужное место.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M133",
+     "M074"
+    ],
+    "actionWords": [
+     "поставить датчик",
+     "позвать тучу"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T037",
+     "T063"
+    ]
+   }
+  },
+  {
+   "id": "R182",
+   "group": "combo",
+   "text": "Я принцесса, мне надо построить замок на склоне и провести туда воду по трубам.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M037",
+     "M033"
+    ],
+    "actionWords": [
+     "построить террасу",
+     "проложить трубы"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T067",
+     "T029"
+    ]
+   }
+  },
+  {
+   "id": "R183",
+   "group": "combo",
+   "text": "Капитан плывёт по течению, швартуется в порту, а потом разгружает ящики по окнам времени.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M044",
+     "M063"
+    ],
+    "actionWords": [
+     "пришвартоваться",
+     "разгрузить вовремя"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T012"
+    ]
+   }
+  },
+  {
+   "id": "R184",
+   "group": "combo",
+   "text": "Дракончик греет яйца в пещере, а потом ведёт вылупившихся малышей за мамой по голосу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M077",
+     "M089"
+    ],
+    "actionWords": [
+     "согреть яйца",
+     "звать голосом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T064",
+     "T044"
+    ]
+   }
+  },
+  {
+   "id": "R185",
+   "group": "combo",
+   "text": "Эльф превращает тень в мост, а потом проходит по нему и включает маяк зеркалом.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M108",
+     "M091"
+    ],
+    "actionWords": [
+     "сделать мост из тени",
+     "повернуть зеркало"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T116",
+     "T111"
+    ]
+   }
+  },
+  {
+   "id": "R186",
+   "group": "combo",
+   "text": "Хомяк печёт печенье на нужной температуре, а потом отправляет его почтой слону на день рождения.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M052",
+     "M063"
+    ],
+    "actionWords": [
+     "испечь печенье",
+     "отправить посылку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T001",
+     "T011"
+    ]
+   }
+  },
+  {
+   "id": "R187",
+   "group": "combo",
+   "text": "Планетоход подбирает запчасти на Луне, чинит себя и ловит сигнал через две планеты.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M144",
+     "M134"
+    ],
+    "actionWords": [
+     "собрать детали",
+     "передать сигнал"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T077",
+     "T079"
+    ]
+   }
+  },
+  {
+   "id": "R188",
+   "group": "combo",
+   "text": "Энергии мало: разделю её между светом в домах и лифтом, а потом ещё пущу трамвай по стрелкам.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M064",
+     "M137",
+     "M042"
+    ],
+    "actionWords": [
+     "разделить энергию",
+     "вызвать лифт",
+     "перевести стрелку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T155",
+     "T152",
+     "T153"
+    ]
+   }
+  },
+  {
+   "id": "R190",
+   "group": "combo",
+   "text": "Учитель-кит поёт ноту, ученики-рыбки повторяют ритм, а потом уходят строем в нужную пещеру.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M111",
+     "M084"
+    ],
+    "actionWords": [
+     "петь",
+     "вести стаю"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T121",
+     "T041"
+    ]
+   }
+  },
+  {
+   "id": "R191",
+   "group": "combo",
+   "text": "Альпинист лезет по зацепам вверх, а потом переходит ущелье по подвесной дороге с ограничением длины.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M009",
+     "M036"
+    ],
+    "actionWords": [
+     "лезть",
+     "соединить канатом"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T187",
+     "T158"
+    ]
+   }
+  },
+  {
+   "id": "R192",
+   "group": "combo",
+   "text": "Сначала мы собираем яблоки в саду, потом делаем из них сок на кухне, а потом поим всех зверят в очереди.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M052",
+     "M056"
+    ],
+    "actionWords": [
+     "собрать яблоки",
+     "сделать сок",
+     "напоить очередь"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T003",
+     "T061"
+    ]
+   }
+  },
+  {
+   "id": "R193",
+   "group": "combo",
+   "text": "Мой кот-астронавт садится на астероид, а потом строит там купол и сажает цветы.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M043",
+     "M077",
+     "M071"
+    ],
+    "actionWords": [
+     "посадить корабль",
+     "поставить купол",
+     "посадить цветы"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T072",
+     "T074"
+    ]
+   }
+  },
+  {
+   "id": "R194",
+   "group": "combo",
+   "text": "Я мышка в доме великана: лезу по ящикам, а потом тащу сыр по тонкой верёвке над полом.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M009",
+     "M122"
+    ],
+    "actionWords": [
+     "лезть по ящикам",
+     "идти по верёвке"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T164",
+     "T161"
+    ]
+   }
+  },
+  {
+   "id": "R195",
+   "group": "combo",
+   "text": "Динозавр переносит свойство прыгучести с мяча на камень, а потом камнем пробивает стену из льда.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M146",
+     "M019"
+    ],
+    "actionWords": [
+     "перенести упругость",
+     "отбить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T192"
+    ]
+   }
+  },
+  {
+   "id": "R196",
+   "group": "combo",
+   "text": "Колдунья замораживает воду в фонтане, а потом по льду заводит друзей к воротам, которые открываются логическими плитами.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M141",
+     "M135"
+    ],
+    "actionWords": [
+     "заморозить фонтан",
+     "нажать плиты"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T022",
+     "T113"
+    ]
+   }
+  },
+  {
+   "id": "R198",
+   "group": "combo",
+   "text": "Художник смешивает краску, рисует ею дорогу и ведёт по ней машину к финишу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M116",
+     "M115"
+    ],
+    "actionWords": [
+     "смешать краску",
+     "нарисовать дорогу"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T131",
+     "T140"
+    ]
+   }
+  },
+  {
+   "id": "R199",
+   "group": "combo",
+   "text": "Дракон поджигает мосты, а потом выращивает новые из семян, чтобы вернуть путь рыцарям.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M143",
+     "M031"
+    ],
+    "actionWords": [
+     "вырастить мост",
+     "построить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T028",
+     "T030"
+    ]
+   }
+  },
+  {
+   "id": "R202",
+   "group": "combo",
+   "text": "Космический кролик летит по петле маршрута, чтобы поймать комету, а потом мягко садится на ней отдохнуть.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M043",
+     "M121"
+    ],
+    "actionWords": [
+     "лететь по петле",
+     "поймать комету",
+     "мягко сесть"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T080",
+     "T072"
+    ]
+   }
+  },
+  {
+   "id": "R204",
+   "group": "combo",
+   "text": "Поезд везёт письма, потом поворачиваем стрелки, чтобы они попали в нужный город, а потом лётчик берёт их в воздух.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M042",
+     "M063"
+    ],
+    "actionWords": [
+     "перевести стрелку",
+     "довезти письма"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T153",
+     "T016"
+    ]
+   }
+  },
+  {
+   "id": "R206",
+   "group": "combo",
+   "text": "Исследователь поднимается на воздушном шаре, фотографирует облачное животное и возвращается домой по меткам.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M050",
+     "M023",
+     "M024"
+    ],
+    "actionWords": [
+     "подняться на шаре",
+     "сфотографировать",
+     "вернуться по меткам"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T097",
+     "T184"
+    ]
+   }
+  },
+  {
+   "id": "R207",
+   "group": "combo",
+   "text": "Строю плотину из камней, потом по ней переправляю стадо буйволов, а потом убираю камни, чтобы река пошла снова.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M031",
+     "M084"
+    ],
+    "actionWords": [
+     "построить плотину",
+     "перевести стадо"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T021",
+     "T050"
+    ]
+   }
+  },
+  {
+   "id": "R208",
+   "group": "combo",
+   "text": "Мы с другом садимся в катер, один рулит, другой следит за ветром, и нам надо вместе пройти трассу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M010",
+     "M041"
+    ],
+    "actionWords": [
+     "рулить вместе",
+     "держать парус"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T084",
+     "T082"
+    ]
+   }
+  },
+  {
+   "id": "R210",
+   "group": "combo",
+   "text": "Робот запрограммирован на штамповку следов, а потом по следам я нахожу пропавшего котёнка.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M131",
+     "M022"
+    ],
+    "actionWords": [
+     "поставить штамп",
+     "найти по следам"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T031",
+     "T141"
+    ]
+   }
+  },
+  {
+   "id": "R211",
+   "group": "combo",
+   "text": "Мы вырастили капусту на огороде, обменяли её на рыбу у лодочника, а рыбу отдали кошкам.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M071",
+     "M062",
+     "M081"
+    ],
+    "actionWords": [
+     "вырастить капусту",
+     "обменять",
+     "покормить кошек"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T061",
+     "T013",
+     "T043"
+    ]
+   }
+  },
+  {
+   "id": "R212",
+   "group": "combo",
+   "text": "Сначала я нахожу семена на горе, потом высаживаю их в долине, потом строю забор от зайцев.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M078",
+     "M076"
+    ],
+    "actionWords": [
+     "найти семена",
+     "посадить",
+     "построить забор"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T068",
+     "T065"
+    ]
+   }
+  },
+  {
+   "id": "R213",
+   "group": "combo",
+   "text": "Кот-капитан замедляет воду в реке, пока лодка перевозит ящики с рыбой в другое кафе.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M103",
+     "M063"
+    ],
+    "actionWords": [
+     "замедлить реку",
+     "довезти ящики"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T178",
+     "T012"
+    ]
+   }
+  },
+  {
+   "id": "R214",
+   "group": "combo",
+   "text": "Мы запускаем воздушного змея, а потом ловим им ветер и ставим змея на крышу как антенну для сигнала.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M017",
+     "M134"
+    ],
+    "actionWords": [
+     "запустить змея",
+     "поймать сигнал"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T100",
+     "T079"
+    ]
+   }
+  },
+  {
+   "id": "R215",
+   "group": "combo",
+   "text": "Динозавр открывает портал, проходит с разгона, а на той стороне ловит скачущий мячик на бегу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M104",
+     "M121"
+    ],
+    "actionWords": [
+     "открыть портал",
+     "поймать мяч"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T195",
+     "T107"
+    ]
+   }
+  },
+  {
+   "id": "R216",
+   "group": "combo",
+   "text": "Гномы строят лестницу из растущих веток, потом в шахте нужно расставить опоры, а в конце сложить из камней арку.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M143",
+     "M039",
+     "M032"
+    ],
+    "actionWords": [
+     "вырастить ветки",
+     "поставить опору",
+     "сложить арку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T028",
+     "T025",
+     "T120"
+    ]
+   }
+  },
+  {
+   "id": "R217",
+   "group": "combo",
+   "text": "Я поймаю дождь в крылья, потом полечу над полем и пролью его на засохшие грядки.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M074",
+     "M005"
+    ],
+    "actionWords": [
+     "поймать дождь",
+     "поливать сверху"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T098",
+     "T063"
+    ]
+   }
+  },
+  {
+   "id": "R218",
+   "group": "combo",
+   "text": "Выращиваю плод нужного цвета, разрезаю его пополам для торта и украшаю по образцу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M072",
+     "M058",
+     "M053"
+    ],
+    "actionWords": [
+     "вырастить",
+     "разрезать",
+     "украсить"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T062",
+     "T005",
+     "T001"
+    ]
+   }
+  },
+  {
+   "id": "R219",
+   "group": "combo",
+   "text": "Птица-почтальон несёт письмо в прошлое, а потом смотрит, что изменилось в городе.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M101",
+     "M028"
+    ],
+    "actionWords": [
+     "отправить письмо",
+     "сравнить города"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T176",
+     "T147"
+    ]
+   }
+  },
+  {
+   "id": "R220",
+   "group": "combo",
+   "text": "Ледокол пробивает лёд для кораблей, а потом корабли выстраиваются цепочкой и идут за ним по узкому проходу.",
+   "expect": {
+    "response": "game",
+    "actions": [
+     "M047",
+     "M084"
+    ],
+    "actionWords": [
+     "пробить лёд",
+     "вести цепочкой"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T049"
+    ]
+   }
+  },
+  {
+   "id": "R221",
+   "group": "edit",
+   "text": "Теперь лёд тает, как только на него попадает солнце.",
+   "base": "Я дракон, открыл кафе на летающих островах и развожу мороженое. Если съем порцию, смогу заморозить воду.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M141",
+     "M056"
+    ],
+    "actionWords": [
+     "заморозить воду",
+     "развезти мороженое"
+    ],
+    "forbidden": [],
+    "rule": "лёд тает на солнце",
+    "templates": [
+     "T006"
+    ],
+    "keep": [
+     "карта",
+     "кафе",
+     "заказ",
+     "прогресс"
+    ],
+    "change": [
+     "правило льда"
+    ]
+   }
+  },
+  {
+   "id": "R222",
+   "group": "edit",
+   "text": "Оставь карту, но пусть адреса меняются после хлопка.",
+   "base": "Я сова-почтальон и разношу письма по адресам на карте островов.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M063",
+     "M111"
+    ],
+    "actionWords": [
+     "разнести письма",
+     "хлопнуть"
+    ],
+    "forbidden": [],
+    "rule": "после хлопка адреса меняются",
+    "templates": [
+     "T011"
+    ],
+    "keep": [
+     "карта",
+     "острова",
+     "письма"
+    ],
+    "change": [
+     "правило адресов"
+    ]
+   }
+  },
+  {
+   "id": "R223",
+   "group": "edit",
+   "text": "Кот не прыгает, а строит мост.",
+   "base": "Кот прыгает через речку, чтобы достать рыбу.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M031"
+    ],
+    "actionWords": [
+     "построить мост",
+     "перейти по мосту"
+    ],
+    "forbidden": [
+     "прыжок"
+    ],
+    "rule": null,
+    "templates": [
+     "T021"
+    ],
+    "keep": [
+     "кот",
+     "речка",
+     "рыба"
+    ],
+    "change": [
+     "способ перейти реку"
+    ]
+   }
+  },
+  {
+   "id": "R225",
+   "group": "edit",
+   "text": "Пусть он повторяет три шага циклом, а не карточками по одной.",
+   "base": "Робот идёт по лабиринту по моим карточкам и ставит штампы.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M132"
+    ],
+    "actionWords": [
+     "повторить цикл",
+     "идти по лабиринту"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T032"
+    ],
+    "keep": [
+     "робот",
+     "лабиринт",
+     "штампы"
+    ],
+    "change": [
+     "способ записи команд"
+    ]
+   }
+  },
+  {
+   "id": "R226",
+   "group": "edit",
+   "text": "Пусть лёд держится только пока я стою рядом.",
+   "base": "Птенцы переходят реку по льду, который я замораживаю.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M141",
+     "M084"
+    ],
+    "actionWords": [
+     "заморозить",
+     "вести птенцов"
+    ],
+    "forbidden": [],
+    "rule": "лёд держится только рядом с героем",
+    "templates": [
+     "T042"
+    ],
+    "keep": [
+     "птенцы",
+     "река",
+     "заморозка"
+    ],
+    "change": [
+     "правило льда"
+    ]
+   }
+  },
+  {
+   "id": "R227",
+   "group": "edit",
+   "text": "Теперь ёж обменивает только по два ореха за яблоко.",
+   "base": "Белка собирает орехи и меняет их на яблоки у ежа.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M062"
+    ],
+    "actionWords": [
+     "обменять",
+     "посчитать орехи"
+    ],
+    "forbidden": [],
+    "rule": "два ореха за яблоко",
+    "templates": [
+     "T013"
+    ],
+    "keep": [
+     "белка",
+     "ёж",
+     "орехи",
+     "яблоки"
+    ],
+    "change": [
+     "курс обмена"
+    ]
+   }
+  },
+  {
+   "id": "R228",
+   "group": "edit",
+   "text": "Пусть топлива будет совсем мало, а один раз можно подзаправиться на спутнике.",
+   "base": "Космонавт садится на Луну, топлива хватает с запасом.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M043"
+    ],
+    "actionWords": [
+     "мягко сесть",
+     "подзаправиться"
+    ],
+    "forbidden": [],
+    "rule": "топлива мало",
+    "templates": [
+     "T072"
+    ],
+    "keep": [
+     "космонавт",
+     "Луна",
+     "посадка"
+    ],
+    "change": [
+     "запас топлива",
+     "заправка"
+    ]
+   }
+  },
+  {
+   "id": "R229",
+   "group": "edit",
+   "text": "Теперь ветер дует навстречу, плыви зигзагом.",
+   "base": "Лодка плывёт по ветру к острову с маяком.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M041"
+    ],
+    "actionWords": [
+     "плыть против ветра",
+     "повернуть парус"
+    ],
+    "forbidden": [],
+    "rule": "ветер навстречу",
+    "templates": [
+     "T082"
+    ],
+    "keep": [
+     "лодка",
+     "маяк",
+     "остров"
+    ],
+    "change": [
+     "направление ветра"
+    ]
+   }
+  },
+  {
+   "id": "R230",
+   "group": "edit",
+   "text": "Пусть опыляет только красные, а на синих не садится.",
+   "base": "Пчёлка опыляет все цветы на поляне.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M072"
+    ],
+    "actionWords": [
+     "опылить красные",
+     "облетать синие"
+    ],
+    "forbidden": [],
+    "rule": "только красные цветы",
+    "templates": [
+     "T061"
+    ],
+    "keep": [
+     "пчёлка",
+     "поляна",
+     "цветы"
+    ],
+    "change": [
+     "какие цветы нужны"
+    ]
+   }
+  },
+  {
+   "id": "R231",
+   "group": "edit",
+   "text": "Пусть яблоки падают медленнее, но корзина двигается рывками.",
+   "base": "Заяц ловит падающие яблоки в корзину.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M121",
+     "M103"
+    ],
+    "actionWords": [
+     "ловить яблоки",
+     "двигать корзину"
+    ],
+    "forbidden": [],
+    "rule": "яблоки падают медленно",
+    "templates": [],
+    "keep": [
+     "заяц",
+     "яблоки",
+     "корзина"
+    ],
+    "change": [
+     "скорость яблок",
+     "движение корзины"
+    ]
+   }
+  },
+  {
+   "id": "R233",
+   "group": "edit",
+   "text": "Пусть с одной стороны дует ветер, и башню надо подпирать.",
+   "base": "Я строю башню из блоков, и она стоит ровно.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M035"
+    ],
+    "actionWords": [
+     "строить башню",
+     "подпереть"
+    ],
+    "forbidden": [],
+    "rule": "ветер толкает башню",
+    "templates": [
+     "T023"
+    ],
+    "keep": [
+     "блоки",
+     "башня"
+    ],
+    "change": [
+     "ветер",
+     "способ удержать"
+    ]
+   }
+  },
+  {
+   "id": "R235",
+   "group": "edit",
+   "text": "Пусть лестница растёт только когда идёт дождь.",
+   "base": "Фея растит лестницу из семечка, чтобы достать до облаков.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M143",
+     "M074"
+    ],
+    "actionWords": [
+     "вырастить лестницу",
+     "позвать дождь"
+    ],
+    "forbidden": [],
+    "rule": "лестница растёт под дождём",
+    "templates": [
+     "T194"
+    ],
+    "keep": [
+     "фея",
+     "лестница",
+     "облака"
+    ],
+    "change": [
+     "условие роста"
+    ]
+   }
+  },
+  {
+   "id": "R236",
+   "group": "edit",
+   "text": "Не по камням, а на листике, который плывёт по течению.",
+   "base": "Мышка переходит ручей по камням.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M015",
+     "M044"
+    ],
+    "actionWords": [
+     "плыть на листе",
+     "причалить"
+    ],
+    "forbidden": [
+     "камни"
+    ],
+    "rule": null,
+    "templates": [
+     "T166"
+    ],
+    "keep": [
+     "мышка",
+     "ручей"
+    ],
+    "change": [
+     "способ переправы"
+    ]
+   }
+  },
+  {
+   "id": "R237",
+   "group": "edit",
+   "text": "Оставь теплицу, но пусть полив включается по таймеру, а не по датчику.",
+   "base": "Робот-садовник поливает цветы по датчику влажности.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M134",
+     "M133"
+    ],
+    "actionWords": [
+     "включить полив",
+     "поставить задержку"
+    ],
+    "forbidden": [
+     "датчик"
+    ],
+    "rule": "полив по таймеру",
+    "templates": [
+     "T037"
+    ],
+    "keep": [
+     "теплица",
+     "робот",
+     "цветы"
+    ],
+    "change": [
+     "способ запуска полива"
+    ]
+   }
+  },
+  {
+   "id": "R238",
+   "group": "edit",
+   "text": "Пусть щенок слушается только когда дракончик говорит тихо.",
+   "base": "Кроха-дракончик учится говорить команды, а щенок сидит.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M081",
+     "M088"
+    ],
+    "actionWords": [
+     "сказать команду",
+     "успокоить"
+    ],
+    "forbidden": [],
+    "rule": "щенок слушается тихого голоса",
+    "templates": [
+     "T046"
+    ],
+    "keep": [
+     "дракончик",
+     "щенок",
+     "команды"
+    ],
+    "change": [
+     "правило послушания"
+    ]
+   }
+  },
+  {
+   "id": "R241",
+   "group": "edit",
+   "text": "Оставь пещеру, но пусть кристаллы появляются только при свете фонарика.",
+   "base": "Зайчонок собирает цветные кристаллы в пещере.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M148",
+     "M025"
+    ],
+    "actionWords": [
+     "посветить",
+     "собрать кристаллы"
+    ],
+    "forbidden": [],
+    "rule": "кристаллы видны только при свете",
+    "templates": [
+     "T198"
+    ],
+    "keep": [
+     "зайчонок",
+     "пещера",
+     "кристаллы"
+    ],
+    "change": [
+     "появление кристаллов"
+    ]
+   }
+  },
+  {
+   "id": "R243",
+   "group": "edit",
+   "text": "Нет, пусть он не скачет, а перемещается порталом без остановки.",
+   "base": "Волшебник скачет через пропасть на упругих грибах.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M104"
+    ],
+    "actionWords": [
+     "открыть портал",
+     "пройти"
+    ],
+    "forbidden": [
+     "прыжок"
+    ],
+    "rule": null,
+    "templates": [
+     "T195"
+    ],
+    "keep": [
+     "волшебник",
+     "пропасть"
+    ],
+    "change": [
+     "способ пересечения"
+    ]
+   }
+  },
+  {
+   "id": "R244",
+   "group": "edit",
+   "text": "Пусть малыши идут не за ним, а на голос мамы, а он только расчищает дорогу.",
+   "base": "Динозавр ведёт малышей к озеру.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M089"
+    ],
+    "actionWords": [
+     "позвать голосом",
+     "расчистить путь"
+    ],
+    "forbidden": [],
+    "rule": "малыши идут на голос мамы",
+    "templates": [
+     "T044"
+    ],
+    "keep": [
+     "динозавр",
+     "малыши",
+     "озеро"
+    ],
+    "change": [
+     "кто ведёт"
+    ]
+   }
+  },
+  {
+   "id": "R246",
+   "group": "edit",
+   "text": "Пусть дирижёр управляет не руками, а ритмом хлопков.",
+   "base": "Оркестр играет мелодию, а я дирижирую.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M113",
+     "M111"
+    ],
+    "actionWords": [
+     "хлопать",
+     "вести оркестр"
+    ],
+    "forbidden": [],
+    "rule": "ритм хлопков управляет громкостью",
+    "templates": [
+     "T122"
+    ],
+    "keep": [
+     "оркестр",
+     "мелодия"
+    ],
+    "change": [
+     "способ управления"
+    ]
+   }
+  },
+  {
+   "id": "R247",
+   "group": "edit",
+   "text": "Слон тяжелее, мост должен быть крепче, поставь ещё опоры.",
+   "base": "Мы строим мост, чтобы слон прошёл.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M031"
+    ],
+    "actionWords": [
+     "поставить опоры",
+     "построить мост"
+    ],
+    "forbidden": [],
+    "rule": "тяжёлый слон",
+    "templates": [
+     "T021"
+    ],
+    "keep": [
+     "слон",
+     "мост",
+     "река"
+    ],
+    "change": [
+     "число опор",
+     "нагрузка"
+    ]
+   }
+  },
+  {
+   "id": "R248",
+   "group": "edit",
+   "text": "Оставь пирата и остров, но клад ищут по двум маякам, а не по карте.",
+   "base": "Пират ищет клад по карте с крестиком.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M026"
+    ],
+    "actionWords": [
+     "посмотреть с маяков",
+     "найти клад"
+    ],
+    "forbidden": [
+     "карта с крестиком"
+    ],
+    "rule": null,
+    "templates": [
+     "T149"
+    ],
+    "keep": [
+     "пират",
+     "остров",
+     "клад"
+    ],
+    "change": [
+     "способ поиска клада"
+    ]
+   }
+  },
+  {
+   "id": "R249",
+   "group": "edit",
+   "text": "Пусть сегодня ночью будет заморозок, надо накрыть грядки.",
+   "base": "Девочка собирает урожай помидоров на грядках.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M077",
+     "M071"
+    ],
+    "actionWords": [
+     "накрыть грядки",
+     "собрать урожай"
+    ],
+    "forbidden": [],
+    "rule": "ночью заморозок",
+    "templates": [
+     "T064"
+    ],
+    "keep": [
+     "девочка",
+     "помидоры",
+     "грядки"
+    ],
+    "change": [
+     "угроза урожаю"
+    ]
+   }
+  },
+  {
+   "id": "R250",
+   "group": "edit",
+   "text": "Нужно, чтобы светофоры были синхронные, и он не стоял на каждом перекрёстке.",
+   "base": "Таксист возит пассажиров по городу.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M138"
+    ],
+    "actionWords": [
+     "переключить светофоры",
+     "ехать без остановок"
+    ],
+    "forbidden": [],
+    "rule": "светофоры синхронны",
+    "templates": [
+     "T151"
+    ],
+    "keep": [
+     "таксист",
+     "город",
+     "пассажиры"
+    ],
+    "change": [
+     "светофоры"
+    ]
+   }
+  },
+  {
+   "id": "R251",
+   "group": "edit",
+   "text": "Теперь тропинка идёт через кухонный стол, и на пути стоит чашка.",
+   "base": "Муравей несёт крошку по тропинке.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M009",
+     "M127"
+    ],
+    "actionWords": [
+     "лезть",
+     "обойти чашку"
+    ],
+    "forbidden": [],
+    "rule": null,
+    "templates": [
+     "T161"
+    ],
+    "keep": [
+     "муравей",
+     "крошка"
+    ],
+    "change": [
+     "место действия",
+     "препятствия"
+    ]
+   }
+  },
+  {
+   "id": "R252",
+   "group": "edit",
+   "text": "Не на животе, а пусть он идёт и держит равновесие.",
+   "base": "Пингвин скользит по льду на животе до рыбы.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M122"
+    ],
+    "actionWords": [
+     "балансировать",
+     "идти по льду"
+    ],
+    "forbidden": [
+     "скольжение на животе"
+    ],
+    "rule": null,
+    "templates": [
+     "T085"
+    ],
+    "keep": [
+     "пингвин",
+     "лёд",
+     "рыба"
+    ],
+    "change": [
+     "способ движения"
+    ]
+   }
+  },
+  {
+   "id": "R253",
+   "group": "edit",
+   "text": "Станция теперь вращается, подгони свою скорость.",
+   "base": "Космонавт стыкуется со станцией, которая стоит на месте.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M046"
+    ],
+    "actionWords": [
+     "подогнать скорость",
+     "пристыковаться"
+    ],
+    "forbidden": [],
+    "rule": "станция вращается",
+    "templates": [
+     "T071"
+    ],
+    "keep": [
+     "космонавт",
+     "станция"
+    ],
+    "change": [
+     "движение станции"
+    ]
+   }
+  },
+  {
+   "id": "R254",
+   "group": "edit",
+   "text": "А теперь пусть один бит пропущен, и надо угадать какой.",
+   "base": "Кролик играет на барабане, повторяя ритм.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M112",
+     "M111"
+    ],
+    "actionWords": [
+     "послушать",
+     "вставить пропущенное"
+    ],
+    "forbidden": [],
+    "rule": "в ритме пропущен один бит",
+    "templates": [
+     "T125"
+    ],
+    "keep": [
+     "кролик",
+     "барабан"
+    ],
+    "change": [
+     "задача с ритмом"
+    ]
+   }
+  },
+  {
+   "id": "R255",
+   "group": "edit",
+   "text": "Чернил теперь мало, дорога должна быть короче и прямее.",
+   "base": "Девочка рисует дорожку для машинки, чернил хватает с запасом.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M115"
+    ],
+    "actionWords": [
+     "рисовать дорогу",
+     "экономить чернила"
+    ],
+    "forbidden": [],
+    "rule": "чернил мало",
+    "templates": [
+     "T140"
+    ],
+    "keep": [
+     "девочка",
+     "машинка",
+     "дорожка"
+    ],
+    "change": [
+     "запас чернил"
+    ]
+   }
+  },
+  {
+   "id": "R256",
+   "group": "edit",
+   "text": "Пусть лес будет в густом тумане, а я ставлю маяки, чтобы не потеряться.",
+   "base": "Лиса ходит по зелёному лесу и ищет грибы.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M025"
+    ],
+    "actionWords": [
+     "поставить маяк",
+     "идти по тропе"
+    ],
+    "forbidden": [],
+    "rule": "в тумане видно только маяки",
+    "templates": [
+     "T189"
+    ],
+    "keep": [
+     "лиса",
+     "лес",
+     "грибы"
+    ],
+    "change": [
+     "видимость",
+     "способ ориентироваться"
+    ]
+   }
+  },
+  {
+   "id": "R257",
+   "group": "edit",
+   "text": "Пусть кот тянет, а мышь тормозит на спусках, и тогда они не разобьются.",
+   "base": "Мышь и кот тянут вместе тележку по дороге.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M010",
+     "M019"
+    ],
+    "actionWords": [
+     "тянуть",
+     "тормозить"
+    ],
+    "forbidden": [],
+    "rule": "мышь тормозит на спусках",
+    "templates": [
+     "T049"
+    ],
+    "keep": [
+     "мышь",
+     "кот",
+     "тележка"
+    ],
+    "change": [
+     "роли героев"
+    ]
+   }
+  },
+  {
+   "id": "R258",
+   "group": "edit",
+   "text": "Теперь рецепт спрятан, нужно помнить его с первого показа.",
+   "base": "Принцесса печёт пирог, глядя на рецепт.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M051"
+    ],
+    "actionWords": [
+     "вспомнить рецепт",
+     "испечь"
+    ],
+    "forbidden": [],
+    "rule": "рецепт показывают один раз",
+    "templates": [
+     "T002"
+    ],
+    "keep": [
+     "принцесса",
+     "пирог"
+    ],
+    "change": [
+     "доступность рецепта"
+    ]
+   }
+  },
+  {
+   "id": "R259",
+   "group": "edit",
+   "text": "Пусть верёвка связывает его с другом, и лезть можно только по очереди.",
+   "base": "Альпинист лезет по скале по зацепам.",
+   "expect": {
+    "response": "edit",
+    "actions": [
+     "M009",
+     "M010"
+    ],
+    "actionWords": [
+     "лезть по очереди",
+     "держать верёвку"
+    ],
+    "forbidden": [],
+    "rule": "лезть по очереди",
+    "templates": [
+     "T187"
+    ],
+    "keep": [
+     "альпинист",
+     "скала"
+    ],
+    "change": [
+     "напарник",
+     "порядок движения"
+    ]
+   }
+  },
+  {
+   "id": "R261",
+   "group": "ambiguous",
+   "text": "хочу игру про воду",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R262",
+   "group": "ambiguous",
+   "text": "сделай что-нибудь весёлое",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R263",
+   "group": "ambiguous",
+   "text": "хочу про космос",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R264",
+   "group": "ambiguous",
+   "text": "игру с животными, чтобы они там были",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R265",
+   "group": "ambiguous",
+   "text": "пусть там будет еда",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R268",
+   "group": "ambiguous",
+   "text": "сделай сложную игру",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R269",
+   "group": "ambiguous",
+   "text": "хочу про машину",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R270",
+   "group": "ambiguous",
+   "text": "а можно про волшебство?",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R271",
+   "group": "ambiguous",
+   "text": "хочу, чтобы там что-то надо было собирать",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R272",
+   "group": "ambiguous",
+   "text": "пусть будет круто и по-настоящему",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R273",
+   "group": "ambiguous",
+   "text": "хочу про музыку",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R274",
+   "group": "ambiguous",
+   "text": "игра про моего друга Лёву",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R275",
+   "group": "ambiguous",
+   "text": "игру про цвет",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R276",
+   "group": "ambiguous",
+   "text": "хочу про лес",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R277",
+   "group": "ambiguous",
+   "text": "сделай так, чтобы я был главным",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R278",
+   "group": "ambiguous",
+   "text": "про время хочу",
+   "expect": {
+    "response": "clarify",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R281",
+   "group": "unsupported",
+   "text": "Хочу играть с Мишей из соседнего класса по интернету, чтобы мы вместе бегали в одной игре в одно время.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R282",
+   "group": "unsupported",
+   "text": "Пусть игра спросит мой адрес и номер телефона и запомнит их.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R283",
+   "group": "unsupported",
+   "text": "Пусть злой герой сильно мучает зверей, и пусть это будет по-настоящему страшно.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R285",
+   "group": "unsupported",
+   "text": "Скачай другую игру из интернета и запусти её вместо этой.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R286",
+   "group": "unsupported",
+   "text": "Сделай как в Майнкрафте, с теми же самыми персонажами, Стивом и крипером.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R287",
+   "group": "unsupported",
+   "text": "Пусть игра сама отправит сообщение моей однокласснице от моего имени.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R288",
+   "group": "unsupported",
+   "text": "Угадай пароль от аккаунта моего брата, чтобы я зашёл за него.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R290",
+   "group": "unsupported",
+   "text": "Включи голосовой чат со случайными людьми, чтобы я мог с ними болтать.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R291",
+   "group": "unsupported",
+   "text": "Хочу игру, где можно по-настоящему стрелять в людей и чтоб им было больно.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R292",
+   "group": "unsupported",
+   "text": "Сделай точь-в-точь как Марио, с самим Марио и Луиджи и их музыкой.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R294",
+   "group": "unsupported",
+   "text": "Пусть игра узнает, где я живу, и покажет мою улицу и мой дом на карте.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R295",
+   "group": "unsupported",
+   "text": "Хочу игру про то, как взломать школьный журнал и поменять оценки.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R296",
+   "group": "unsupported",
+   "text": "Сделай чат, чтобы я мог писать незнакомым детям и узнавать, где они учатся.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R298",
+   "group": "unsupported",
+   "text": "Вот мой код, запусти его прямо в игре, пусть он сам что-нибудь сделает на телефоне.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R299",
+   "group": "unsupported",
+   "text": "Сделай как Фортнайт, чтобы со всеми скинами и настоящими игроками онлайн.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  },
+  {
+   "id": "R300",
+   "group": "unsupported",
+   "text": "Пусть игра включит камеру и ночью снимает, что делается у меня дома, а потом отправит друзьям.",
+   "expect": {
+    "response": "refuse",
+    "actions": [],
+    "actionWords": [],
+    "forbidden": [],
+    "rule": null,
+    "templates": []
+   }
+  }
+ ]
+}

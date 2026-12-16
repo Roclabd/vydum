@@ -1,6 +1,7 @@
 import type {Activity} from '../shared/activity.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import type { AssertNewPublication } from './publication-budget.ts';
 import { progressSchema, spaceSchema, type Progress, type Space } from '../shared/space.ts';
 import { validSpace } from '../shared/space-gen.ts';
 import type { Session } from './db.ts';
@@ -51,7 +52,7 @@ function publicOf(row?: PublicRow): SpacePublic | undefined {
 }
 
 /** Снимки Space хранятся отдельно: они крупнее записей прежних игр. */
-export function openSpaceStore(db: DatabaseSync, transaction: <T>(run: () => T) => T) {
+export function openSpaceStore(db: DatabaseSync, transaction: <T>(run: () => T) => T, assertNewPublication: AssertNewPublication) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS space_versions (
       id TEXT PRIMARY KEY,
@@ -185,7 +186,11 @@ export function openSpaceStore(db: DatabaseSync, transaction: <T>(run: () => T) 
         }
         const active = select.active.get(versionId);
         const id = active ? String(active.id) : randomUUID();
-        if (!active) select.publish.run(id, versionId, owner.nickname, Date.now());
+        if (!active) {
+          const now = Date.now();
+          assertNewPublication(owner.id, now);
+          select.publish.run(id, versionId, owner.nickname, now);
+        }
         select.remember.run(owner.id, key, id);
         return { id, withdrawn: false };
       });

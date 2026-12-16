@@ -104,7 +104,7 @@ const ENTRY_NAMES = {
   'compose-edit': 'Правка механик', 'v6-edit': 'Правка v6', 'world3d-edit': 'Правка 3D', 'spaces-edit': 'Правка пространства',
   studio: 'Студия v5', 'draft-edit': 'Правка v1–v5', remix: 'Копия', replay: 'Повтор',
 };
-// Запрошенный и фактический путь по каждому входу. Фраз ребёнка здесь нет.
+// Запрошенный и фактический путь по каждому входу (TIM-STUDIO-200 §3.7). Фраз ребёнка здесь нет.
 function paths(rows) {
   const t = document.createElement('table');
   const add = (values, tag = 'td') => {

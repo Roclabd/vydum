@@ -1,0 +1,39 @@
+.starter-gallery { margin-top: 20px; container-type: inline-size; }
+.starter-gallery h2 { font-size: clamp(1.18rem, 3.8vw, 1.55rem); }
+.starter-gallery h3 { margin: 20px 0 0; color: #55516a; font-size: 1rem; letter-spacing: -.02em; }
+.starter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.starter-card {
+  min-width: 0; min-height: 44px; overflow: hidden; padding: 4px;
+  display: grid; grid-template-rows: auto auto 1fr;
+  border: 1px solid #d5cbb4; border-radius: 16px;
+  box-shadow: 0 3px 0 #e8dfcb; color: #20233b; background: #fffcf5;
+  text-align: left; touch-action: manipulation;
+}
+.starter-card img {
+  display: block; width: 100%; height: auto; aspect-ratio: 11 / 6;
+  object-fit: cover; border-radius: 12px; background: #f4e9d4;
+}
+.starter-card:enabled:hover { background: #fff3c2; border-color: #244adc; }
+.starter-card:enabled:active { transform: translateY(2px); box-shadow: none; }
+.starter-title {
+  padding: 7px 4px 4px; display: flex; align-items: center; justify-content: space-between;
+  overflow-wrap: anywhere; gap: 4px; font-size: clamp(.8rem, 3cqw, 1rem);
+  font-weight: 780; letter-spacing: -.025em; line-height: 1.2;
+}
+.starter-title .icon { width: 26px; height: 26px; color: #fff; background: var(--blue); border-radius: 50%; }
+.starter-title .icon svg { width: 18px; height: 18px; }
+.starter-card:disabled { background: transparent; color: #514d63; box-shadow: none; cursor: default; border-style: dashed; }
+.starter-card:disabled img { opacity: .9; }
+.starter-summary { padding: 0 4px 5px; font-size: clamp(.75rem, 2.4cqw, .875rem); line-height: 1.28; color: #565369; text-wrap: pretty; }
+.starter-previews .starter-title { min-height: 2.8em; }
+.starter-previews .starter-summary { align-self: start; }
+@container (min-width: 500px) {
+  .starter-grid:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .starter-title { padding: 9px 8px 6px; }
+  .starter-summary { padding: 0 8px 8px; }
+}
+@container (max-width: 290px) {
+  .starter-grid { gap: 8px; }
+  .starter-title { font-size: .76rem; }
+  .starter-title .icon { width: 20px; height: 20px; }
+}

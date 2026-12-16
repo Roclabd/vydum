@@ -36,7 +36,7 @@ function mountIslandGame(parent:HTMLElement,initial:Mode,slot:string,options:Isl
   const storageKey=islandSlot(slot,volcanic);
   const root=document.createElement('section');root.className='archipelago';
   root.innerHTML=`
-    <header><div><small>Выдум · Острова</small><h1>${volcanic?'Вулканический архипелаг':'Архипелаг спящих великанов'}</h1></div>
+    <header><div><small>Выдум · Острова</small><h1><img class="island-mark" src="/assets/vydum-mark-v2.svg" alt="" width="20" height="20">${volcanic?'Вулканический архипелаг':'Архипелаг спящих великанов'}</h1></div>
     <div class="island-controls">
       <button class="exit" type="button" hidden>В студию</button>
       <button class="options" type="button" aria-label="Настройки" aria-expanded="false">•••</button>

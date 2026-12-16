@@ -1,0 +1,49 @@
+{
+  "id": "garden",
+  "label": "Сад фонарей",
+  "heroes": [
+    {
+      "id": "moth",
+      "label": "Мотылёк",
+      "emoji": "🦋"
+    },
+    {
+      "id": "bee",
+      "label": "Пчела",
+      "emoji": "🐝"
+    }
+  ],
+  "goals": [
+    {
+      "id": "lights-home",
+      "label": "Зажечь фонари и долететь домой",
+      "heroIds": [
+        "moth"
+      ],
+      "disabledReason": "Нет отдельного действия зажечь фонари и затем вернуться домой"
+    },
+    {
+      "id": "gather-pollen",
+      "label": "Собрать пыльцу для улья",
+      "heroIds": [
+        "bee"
+      ],
+      "requiredScene": {
+        "mechanic": "order",
+        "title": "Пыльца для улья",
+        "item": "Комочек пыльцы",
+        "target": "Улей",
+        "zone": "Цветочная поляна",
+        "count": 2,
+        "itemEmoji": "🌼",
+        "targetEmoji": "🍯",
+        "zoneEmoji": "🟨",
+        "itemForms": {
+          "one": "комочек пыльцы",
+          "few": "комочка пыльцы",
+          "many": "комочков пыльцы"
+        }
+      }
+    }
+  ]
+}
